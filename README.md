@@ -1,8 +1,33 @@
-# Alvor (v0.2.1 Beta)
+# Alvor
+
+[![Latest Release](https://img.shields.io/github/v/release/pfdamasceno/alvor?include_prereleases&label=APK%20Release&color=141413)](https://github.com/pfdamasceno/alvor/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-4a4945.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Android-10%2B%20%7C%20Daylight%20DC--1-78766f.svg)](BUILDING.md)
 
 **Alvor** (*Portuguese for "dawn" / "first light"*) is an open-source, minimalist morning monograph for the **Daylight Computer (DC-1)** and Android tablets, released under the **MIT License**.
 
 Designed for calm, distraction-free e-paper and reflective monochrome displays, Alvor composes one quiet edition each morning—pairing visual art, curated reading streams, passages from your personal bookshelf, and a 5-minute physical & mental practice—while adapting its content and layout over time based on your written feedback.
+
+[**↓ Download Latest APK (`alvor-v0.2.1.apk`)**](https://github.com/pfdamasceno/alvor/releases/latest) · [**▶ Watch Full Daylight DC-1 Walkthrough on YouTube**](https://youtu.be/21DaXXq5m_M)
+
+---
+
+## Live on Daylight Computer (DC-1) & Screenshots
+
+| Live Walkthrough on Daylight DC-1 | Zen Morning Edition |
+| :---: | :---: |
+| [![Alvor running on Daylight Computer DC-1](docs/media/alvor-dc1-demo.gif)](https://youtu.be/21DaXXq5m_M) | ![Alvor Morning Edition](docs/media/screen-1-edition.png) |
+| *60Hz scrolling, zero-flicker dropdowns, display modes & 4-step tailoring — [watch full video ↗](https://youtu.be/21DaXXq5m_M)* | *Calm masthead with live date, museum ink screen, 1–2 sentence overviews & expandable details* |
+
+| 4-Step Tailoring · Morning Art Styles | Multi-Provider BYOK & 5-Min Practice |
+| :---: | :---: |
+| ![Tailoring Step 1 — Morning Visual Gallery](docs/media/screen-3-tailor-art.png) | ![Tailoring Step 4 — Practice & Multi-Provider Keys](docs/media/screen-4-providers.png) |
+| *Choose from 6 visual styles, write your own prompt, and pick Museum Archives or AI Art* | *Use **Google Gemini**, **Anthropic Claude**, **OpenAI**, or **OpenRouter** keys encrypted on-device* |
+
+| Expanded Brief, `👍 / 👎` *"Why"* Memory & Charter | Reflective Monochrome Contrast on DC-1 |
+| :---: | :---: |
+| ![Expanded Reading Card & Vote Rationale](docs/media/screen-2-feedback-charter.png) | ![Alvor on Daylight Computer Hardware](docs/media/alvor-dc1-hardware.jpg) |
+| *Expandable metrics & details, inline 1-sentence vote rationales, and Living Editorial Charter* | *Tuned typography and hairline rules on the Daylight DC-1 LivePaper screen* |
 
 ---
 
@@ -24,9 +49,9 @@ Designed for calm, distraction-free e-paper and reflective monochrome displays, 
   - Tapping `👍` or `👎` on any item opens a short *"Why?"* input stored on-device and injected into future morning synthesis prompts so editorial curation sharpens every day.
 
 - **Explicit Internet Search Permission (Default OFF)**
-  - Live Google Search grounding (`googleSearch`) is **OFF by default** and can be toggled on or off anytime in `⚙ Settings`.
+  - Live web search grounding is **OFF by default** and can be toggled on or off anytime in `⚙ Settings`.
 
-- **Multi-Provider Zero-Key-Leakage BYOK Security (New in v0.2)**
+- **Multi-Provider Zero-Key-Leakage BYOK Security**
   - Bring your own API key from **Google Gemini** (`AIza...`), **Anthropic Claude** (`sk-ant-...`), **OpenAI** (`sk-...`), or **OpenRouter / Custom OpenAI-Compatible** endpoints (`sk-or-...`).
   - Keys are encrypted per-provider on-device with Android Keystore AES-256-GCM (`EncryptedSharedPreferences`), never readable by WebView JavaScript, never passed in URL query strings, excluded from Android cloud backups (`android:allowBackup="false"`), and excluded from `.zip` archive exports.
 
@@ -60,6 +85,6 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## Documentation Index
 
 - **[BUILDING.md](BUILDING.md)** — Prerequisites, SDK installation, CLI & Android Studio build instructions, release signing, and security verification commands.
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, data schemas, Living Editorial Charter mechanics, Gemini API integration, and security boundaries.
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — System architecture, data schemas, Living Editorial Charter mechanics, multi-provider AI integration, and security boundaries.
 - **[CHANGELOG.md](CHANGELOG.md)** — Release history and upgrade notes.
 - **[LICENSE](LICENSE)** — MIT License covering the source code, assets configuration, and compiled APK.
