@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alvor</title>
+    <script src="tailwind.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        /* =========================================================================
+           ALVOR — ZEN MONOGRAPH & DAYLIGHT DC-1 CALIBRATION TOKENS
+           ========================================================================= */
+        :root,
+        body[data-display="paper"] {
+            --bg-canvas: #F5F2EB;
+            --bg-sheet: #FAF8F3;
+            --bg-card: #EFECE4;
+            --bg-subtle: #E8E3D8;
+            --bg-ruled: #F7F4EC;
+            --ink-primary: #1A1918;
+            --ink-secondary: #3E3C38;
+            --ink-muted: #736F67;
+            --rule-hairline: #DFDAD0;
+            --rule-strong: #242320;
+            --plate-mat: #EAE5D9;
+            --plate-filter: none;
+        }
+
+        /* Daylight DC-1 LivePaper HD: Crisp Pure Monochrome, Zero Ghosting */
+        body[data-display="dc1"] {
+            --bg-canvas: #FFFFFF;
+            --bg-sheet: #FFFFFF;
+            --bg-card: #F6F6F6;
+            --bg-subtle: #EEEEEE;
+            --bg-ruled: #FAFAFA;
+            --ink-primary: #000000;
+            --ink-secondary: #1E1E1E;
+            --ink-muted: #545454;
+            --rule-hairline: #D4D4D4;
+            --rule-strong: #000000;
+            --plate-mat: #F5F5F5;
+            --plate-filter: grayscale(100%) contrast(1.08);
+        }
+
+        /* Amber Nightlight Mode */
+        body[data-display="amber"] {
+            --bg-canvas: #14120F;
+            --bg-sheet: #1A1713;
+            --bg-card: #221E19;
+            --bg-subtle: #2A251F;
+            --bg-ruled: #1D1915;
+            --ink-primary: #EAE0CE;
+            --ink-secondary: #C2B7A4;
+            --ink-muted: #8A8070;
+            --rule-hairline: #332D25;
+            --rule-strong: #C89656;
+            --plate-mat: #1F1B17;
+            --plate-filter: sepia(16%) contrast(1.03) brightness(0.94);
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            transition: none !important;
+            animation: none !important;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
+            font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        .font-serif-ed {
+            font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+        }
+
+        .font-sans-ui {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        .ruled-margin-textarea {
+            background-color: var(--bg-ruled);
+            background-image: repeating-linear-gradient(to bottom,
+                    transparent 0px,
+                    transparent 27px,
+                    var(--rule-hairline) 28px);
+            line-height: 28px;
+            padding-top: 4px;
+        }
+
+        body[data-display="dc1"] .ruled-margin-textarea {
+            background-image: none;
+            border: 1px solid #888888;
+        }
+
+        .plate-img-render {
+            filter: var(--plate-filter);
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--rule-hairline);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body data-display="dc1" class="min-h-screen pb-24">
+
+    <!-- =========================================================================
+       FLOATING TEXT SELECTION -> "✦ DISCUSS SELECTION" PILL
+       ========================================================================= -->
+    <div id="selectionDiscussPill" class="fixed z-50 hidden">
+        <button id="selectionDiscussBtn" type="button"
+            class="font-sans-ui text-xs font-medium px-3.5 py-2 rounded-full border border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] shadow-md flex items-center gap-2 cursor-pointer">
+            <span>✦ Discuss selection</span>
+            <span id="selectionRegionTag" class="font-mono-code text-[10px] opacity-75"></span>
+        </button>
+    </div>
+
+    <!-- =========================================================================
+       QUIET MINIMAL TOP BAR
+       ========================================================================= -->
+    <header class="sticky top-0 z-30 border-b border-[var(--rule-hairline)] bg-[var(--bg-canvas)]">
+        <div
+            class="max-w-[740px] mx-auto px-5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 font-sans-ui text-xs">
+            <div class="flex items-center gap-4 flex-wrap">
+                <span class="font-serif-ed font-medium tracking-[0.06em] text-[15px] text-[var(--ink-primary)]">
+                    Alvor
+                </span>
+                <nav class="flex items-center gap-1 overflow-x-auto max-w-[46vw] sm:max-w-none" id="dateTabsContainer"></nav>
+            </div>
+
+            <div class="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
+                <div class="inline-flex items-center rounded-full border border-[var(--rule-hairline)] p-0.5 mr-0.5">
+                    <button type="button" onclick="window.app.setDisplayMode('paper')" id="disp-paper"
+                        class="px-2 py-0.5 rounded-full cursor-pointer">Paper</button>
+                    <button type="button" onclick="window.app.setDisplayMode('dc1')" id="disp-dc1"
+                        class="px-2 py-0.5 rounded-full cursor-pointer">DC-1</button>
+                    <button type="button" onclick="window.app.setDisplayMode('amber')" id="disp-amber"
+                        class="px-2 py-0.5 rounded-full cursor-pointer">Amber</button>
+                </div>
+
+                <button type="button" onclick="window.app.openOnboardingWizard()"
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
+                    title="Customize your morning art, reading, bookshelf &amp; practice">
+                    Tailor
+                </button>
+
+                <button type="button" onclick="window.app.openTasteDrawer()"
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer">
+                    ✦ Compose
+                </button>
+
+                <button type="button" onclick="window.app.openArchiveModal()"
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer">
+                    Archive <span id="ledgerTotalBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                </button>
+
+                <button type="button" onclick="window.app.openSettings()"
+                    class="px-2 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
+                    title="Settings, API Key, Web Search Permission &amp; Backup">
+                    ⚙
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+       SERENE SINGLE-COLUMN MORNING MONOGRAPH
+       ========================================================================= -->
+    <main class="max-w-[740px] mx-auto px-5 sm:px-8 pt-9 sm:pt-11">
+
+        <!-- Gentle Welcome & Customization Banner (Shown on Neutral Sample or until dismissed) -->
+        <div id="gentleWelcomeBanner"
+            class="hidden mb-8 p-5 rounded-2xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] space-y-3">
+            <div class="flex items-start justify-between gap-3">
+                <div class="font-mono-code text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                    Welcome to Alvor · Yours to Shape
+                </div>
+                <button type="button" onclick="window.app.dismissWelcomeBanner()"
+                    class="font-mono-code text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">✕</button>
+            </div>
+            <p class="font-serif-ed text-[16.5px] leading-[1.62] text-[var(--ink-secondary)]">
+                You are reading a neutral sample edition. Everything in Alvor—the style of morning artwork, the papers or topics you read, quotes from your bookshelf, your 5-minute body &amp; mind practice, and even the page layout—can be tailored at any time by answering four short prompts.
+            </p>
+            <div class="flex flex-wrap items-center gap-2.5 font-sans-ui text-xs pt-0.5">
+                <button type="button" onclick="window.app.openOnboardingWizard()"
+                    class="px-4 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium cursor-pointer">
+                    ✦ Tailor Your Morning (4 Questions)
+                </button>
+                <button type="button" onclick="window.app.openSettings()"
+                    class="px-3.5 py-2 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] cursor-pointer">
+                    ⚙ API Key &amp; Permissions
+                </button>
+            </div>
+        </div>
+
+        <!-- Calm, Understated Masthead -->
+        <header class="pb-7 border-b border-[var(--rule-hairline)]">
+            <div class="flex items-center justify-between gap-2">
+                <div class="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--ink-muted)]"
+                    id="folioEditionLabel"></div>
+                <span id="persistenceStatusBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+            </div>
+
+            <h1 id="folioDateHeadline"
+                class="font-serif-ed text-[24px] sm:text-[27px] font-normal tracking-tight text-[var(--ink-primary)] mt-1.5 leading-snug">
+            </h1>
+
+            <div id="mastheadSubheadMount" class="mt-2"></div>
+        </header>
+
+        <!-- Dynamic Monograph Sections (Ordered by Living Editorial Charter) -->
+        <div id="sectionsMount" class="divide-y divide-[var(--rule-hairline)]"></div>
+
+        <!-- =====================================================================
+           WHOLE-NEWSLETTER FEEDBACK ("NOTE TO THE EDITOR")
+           ===================================================================== -->
+        <section class="mt-6 pt-8 border-t border-[var(--rule-hairline)]" id="editorialFeedbackSection">
+            <div class="rounded-2xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 sm:p-5 space-y-3">
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div class="font-mono-code text-[10px] uppercase tracking-[0.15em] text-[var(--ink-muted)]">
+                            Living Editorial Charter
+                        </div>
+                        <h3 class="font-serif-ed text-[18px] font-medium text-[var(--ink-primary)] mt-0.5">
+                            Note to the Editor — Shape Future Editions
+                        </h3>
+                    </div>
+                    <button type="button" onclick="window.app.openTasteDrawer()"
+                        class="font-mono-code text-[10.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] underline cursor-pointer">
+                        View charter
+                    </button>
+                </div>
+
+                <p class="font-sans-ui text-xs text-[var(--ink-muted)] leading-relaxed">
+                    Suggest any change to structure, tone, or content (e.g., <em>“The header underneath today’s date is useless, I’d prefer a quote”</em> or <em>“Put my 5-minute exercise first”</em>). Alvor updates your charter for tomorrow’s edition.
+                </p>
+
+                <form onsubmit="window.app.submitWholeNewsletterFeedback(event)" class="flex flex-col sm:flex-row gap-2 font-sans-ui">
+                    <input type="text" id="editionFeedbackInput"
+                        placeholder="Write a note for tomorrow's edition..."
+                        class="flex-1 px-3.5 py-2 rounded-full border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none" />
+                    <button type="submit" id="editionFeedbackBtn"
+                        class="px-4 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer shrink-0 disabled:opacity-40">
+                        Update Charter
+                    </button>
+                </form>
+
+                <div id="editionFeedbackAck" class="hidden font-mono-code text-[11px] text-[var(--ink-secondary)] pt-1"></div>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+           BEYOND THE PAGE — EVENING RESEARCH & REFLECTION LEDGER
+           ===================================================================== -->
+        <section class="mt-8 pt-8 border-t border-[var(--rule-strong)]" id="beyondThePageSection">
+            <div class="flex items-baseline justify-between gap-4 mb-5">
+                <div>
+                    <div class="font-mono-code text-[10px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                        Evening Ledger
+                    </div>
+                    <h2 class="font-serif-ed text-[20px] font-medium text-[var(--ink-primary)] mt-0.5">
+                        Beyond the Page
+                    </h2>
+                </div>
+
+                <button type="button" id="compileDayBtn"
+                    onclick="window.app.compileAllActiveColloquiesForCurrentDay()"
+                    class="font-sans-ui text-xs px-3 py-1.5 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">
+                    ✦ Distill today's threads
+                </button>
+            </div>
+
+            <div id="beyondThePageList" class="space-y-2.5"></div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================================
+       MODAL 1: 4-STEP TAILORING WIZARD (ART, READING, BOOKSHELF PHOTO, BODY)
+       ========================================================================= -->
+    <div id="onboardingModalBackdrop"
+        onclick="if(event.target.id==='onboardingModalBackdrop') window.app.closeOnboardingWizard()"
+        class="fixed inset-0 z-50 hidden bg-black/50 items-center justify-center p-3 sm:p-6">
+        <div
+            class="bg-[var(--bg-canvas)] w-full max-w-2xl max-h-[92vh] rounded-2xl border border-[var(--rule-strong)] flex flex-col overflow-hidden font-sans-ui">
+            <!-- Header -->
+            <div class="px-5 py-4 border-b border-[var(--rule-hairline)] flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-mono-code text-[10px] uppercase tracking-[0.15em] text-[var(--ink-muted)]"
+                        id="wizardStepEyebrow">Step 1 of 4 · Morning Visual</div>
+                    <h3 class="font-serif-ed text-xl font-medium text-[var(--ink-primary)]" id="wizardStepTitle">
+                        What kind of art would you like to wake up to?
+                    </h3>
+                </div>
+                <button type="button" onclick="window.app.closeOnboardingWizard()"
+                    class="px-3 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
+                    Close ✕
+                </button>
+            </div>
+
+            <!-- Step Body -->
+            <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5" id="wizardBodyContainer"></div>
+
+            <!-- Footer Navigation -->
+            <div class="px-5 py-3.5 border-t border-[var(--rule-hairline)] bg-[var(--bg-sheet)] flex items-center justify-between gap-2">
+                <button type="button" id="wizardPrevBtn" onclick="window.app.wizardPrev()"
+                    class="px-4 py-2 rounded-full border border-[var(--rule-hairline)] text-xs font-medium cursor-pointer">
+                    ← Back
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="wizardSaveOnlyBtn" onclick="window.app.saveWizardProfile(false)"
+                        class="hidden px-4 py-2 rounded-full border border-[var(--rule-strong)] text-xs font-medium cursor-pointer">
+                        Save Profile
+                    </button>
+                    <button type="button" id="wizardNextBtn" onclick="window.app.wizardNext()"
+                        class="px-5 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer">
+                        Next →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden File Input for Bookshelf Photo Spine Scanner -->
+    <input type="file" id="bookshelfPhotoInput" accept="image/*" class="hidden"
+        onchange="window.app.handleBookshelfPhotoSelected(event)" />
+
+    <!-- =========================================================================
+       SLIDE-OVER 2: REGION-BOUND GEMINI COLLOQUY DRAWER (`✦ Discuss`)
+       ========================================================================= -->
+    <div id="discussDrawerBackdrop"
+        onclick="if(event.target.id==='discussDrawerBackdrop') window.app.closeDiscussDrawer()"
+        class="fixed inset-0 z-40 hidden bg-black/35 justify-end">
+        <aside
+            class="w-full max-w-xl h-full bg-[var(--bg-canvas)] border-l border-[var(--rule-strong)] flex flex-col font-sans-ui">
+            <div class="p-5 border-b border-[var(--rule-hairline)] space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono-code text-[10px] uppercase tracking-wider text-[var(--ink-muted)]"
+                                id="drawerBoundRegionCategory"></span>
+                            <span id="drawerBoundDateLabel"
+                                class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                        </div>
+                        <h3 id="drawerBoundTitle"
+                            class="font-serif-ed text-lg font-medium text-[var(--ink-primary)] leading-snug"></h3>
+                    </div>
+
+                    <button type="button" onclick="window.app.closeDiscussDrawer()"
+                        class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer shrink-0">
+                        Close ✕
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <button type="button" onclick="window.app.toggleContextInspector()"
+                        class="font-mono-code text-[10.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">
+                        <span id="contextInspectorToggleLabel">▸ View bound context</span>
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="distillSingleThreadBtn"
+                            onclick="window.app.distillCurrentDrawerToBeyondThePage()"
+                            class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer disabled:opacity-35">
+                            ✦ Distill to Ledger
+                        </button>
+                        <button type="button" onclick="window.app.clearCurrentRegionThread()"
+                            class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <div id="contextPayloadInspectorBox"
+                    class="hidden rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-card)] p-3 max-h-48 overflow-y-auto">
+                    <pre id="contextPayloadPre"
+                        class="font-mono-code text-[10.5px] whitespace-pre-wrap text-[var(--ink-secondary)] leading-relaxed"></pre>
+                </div>
+
+                <div id="pinnedSelectionBanner"
+                    class="hidden rounded-lg border-l-2 border-[var(--rule-strong)] bg-[var(--bg-card)] px-3 py-2 flex items-start justify-between gap-2">
+                    <div class="text-xs">
+                        <span class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)] block">Selected passage</span>
+                        <span id="pinnedSelectionQuote"
+                            class="font-serif-ed italic text-sm text-[var(--ink-primary)]"></span>
+                    </div>
+                    <button type="button" onclick="window.app.clearPinnedSelection()"
+                        class="text-[11px] font-mono-code text-[var(--ink-muted)] cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div id="discussMessagesContainer" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+            <div class="p-4 border-t border-[var(--rule-hairline)] bg-[var(--bg-canvas)] space-y-2">
+                <form onsubmit="window.app.sendDiscussMessage(event)" class="flex gap-2">
+                    <input type="text" id="discussInputBox"
+                        placeholder="Ask about mechanisms, arguments, or variations..."
+                        class="flex-1 px-3.5 py-2 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-sm text-[var(--ink-primary)] focus:outline-none" />
+                    <button type="submit" id="discussSendBtn"
+                        class="px-4 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer shrink-0 disabled:opacity-40">
+                        Send
+                    </button>
+                </form>
+                <div class="flex items-center justify-between text-[10.5px] text-[var(--ink-muted)] font-mono-code px-1">
+                    <span id="drawerModelStatusLabel">gemini-3.8-flash · Web search: Off</span>
+                    <span id="isolatedThreadKeyLabel"></span>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- =========================================================================
+       SLIDE-OVER 3: COMPOSE EDITION, LIVING CHARTER & VOTE RATIONALES
+       ========================================================================= -->
+    <div id="tasteDrawerBackdrop" onclick="if(event.target.id==='tasteDrawerBackdrop') window.app.closeTasteDrawer()"
+        class="fixed inset-0 z-40 hidden bg-black/35 justify-end">
+        <aside
+            class="w-full max-w-lg h-full bg-[var(--bg-canvas)] border-l border-[var(--rule-strong)] flex flex-col font-sans-ui overflow-y-auto">
+            <div class="p-5 border-b border-[var(--rule-hairline)] flex items-center justify-between">
+                <div>
+                    <div class="font-mono-code text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">Morning Studio</div>
+                    <h3 class="font-serif-ed text-xl font-medium text-[var(--ink-primary)]">Compose &amp; Editorial Charter</h3>
+                </div>
+                <button type="button" onclick="window.app.closeTasteDrawer()"
+                    class="px-3 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
+                    Close ✕
+                </button>
+            </div>
+
+            <div class="p-5 space-y-6 flex-1">
+                <!-- Generate New Daily Edition -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                            Compose Daily Edition
+                        </span>
+                        <button type="button" onclick="window.app.closeTasteDrawer(); window.app.openOnboardingWizard();"
+                            class="font-mono-code text-[10.5px] underline text-[var(--ink-secondary)] cursor-pointer">
+                            Edit 4-Step Profile
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="font-mono-code text-[11px] text-[var(--ink-muted)] shrink-0" for="targetSynthesisDateInput">Date:</label>
+                        <input type="date" id="targetSynthesisDateInput"
+                            class="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] font-mono-code text-xs text-[var(--ink-primary)]" />
+                    </div>
+                    <input type="text" id="customSynthesisDirective"
+                        placeholder="Optional focus for this issue..."
+                        class="w-full px-3 py-2 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)]" />
+                    <button type="button" id="generateNewFolioBtn" onclick="window.app.generateNewFolioWithGemini()"
+                        class="w-full py-2.5 px-4 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer disabled:opacity-40">
+                        ✦ Compose Edition Now
+                    </button>
+                    <div id="synthesisProgressMsg"
+                        class="hidden font-mono-code text-[11px] text-[var(--ink-secondary)] p-2.5 rounded-lg bg-[var(--bg-subtle)]">
+                    </div>
+                </div>
+
+                <!-- Living Editorial Charter Inspector -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                            Active Editorial Charter
+                        </span>
+                        <span id="charterSubheadModeBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                    </div>
+                    <div id="charterRulesList" class="space-y-1.5 text-xs text-[var(--ink-secondary)]"></div>
+                </div>
+
+                <!-- Recorded 👍/👎 Rationales ("Why" Training Log) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                            Recorded Signals &amp; “Why” Notes
+                        </span>
+                        <span id="voteSummaryCounter" class="font-mono-code text-[11px] text-[var(--ink-muted)]"></span>
+                    </div>
+                    <div id="recordedVotesList" class="space-y-2 text-xs max-h-64 overflow-y-auto"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- =========================================================================
+       MODAL 4: ARCHIVE & FULL-TEXT SEARCH
+       ========================================================================= -->
+    <div id="archiveModalBackdrop" onclick="if(event.target.id==='archiveModalBackdrop') window.app.closeArchiveModal()"
+        class="fixed inset-0 z-50 hidden bg-black/45 items-center justify-center p-4">
+        <div
+            class="bg-[var(--bg-canvas)] w-full max-w-2xl max-h-[85vh] rounded-2xl border border-[var(--rule-strong)] flex flex-col overflow-hidden font-sans-ui">
+            <div class="p-5 border-b border-[var(--rule-hairline)] flex flex-wrap items-center justify-between gap-3">
+                <h3 class="font-serif-ed text-xl font-medium text-[var(--ink-primary)]">Archive &amp; Margin Search</h3>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.app.openSettings()"
+                        class="px-3 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
+                        ⚙ ZIP Backup
+                    </button>
+                    <button type="button" onclick="window.app.closeArchiveModal()"
+                        class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs cursor-pointer">
+                        Close ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-4 border-b border-[var(--rule-hairline)]">
+                <input type="search" id="archiveSearchInput" oninput="window.app.renderArchiveResults()"
+                    placeholder="Search past editions, margin notes, or distilled colloquies..."
+                    class="w-full px-4 py-2 rounded-full border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-sm text-[var(--ink-primary)] focus:outline-none" />
+            </div>
+
+            <div id="archiveResultsContainer" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+       MODAL 5: HIGH-RESOLUTION 1686PX LOUPE
+       ========================================================================= -->
+    <div id="plateLightboxBackdrop"
+        onclick="if(event.target.id==='plateLightboxBackdrop') window.app.closePlateLightbox()"
+        class="fixed inset-0 z-50 hidden bg-black/85 items-center justify-center p-3 sm:p-6">
+        <div
+            class="bg-[var(--bg-canvas)] w-full max-w-5xl max-h-[94vh] rounded-2xl border border-[var(--rule-strong)] flex flex-col overflow-hidden">
+            <div
+                class="px-5 py-3.5 border-b border-[var(--rule-hairline)] flex flex-wrap items-center justify-between gap-3 font-sans-ui">
+                <div>
+                    <div id="lightboxArtistMeta" class="font-mono-code text-[11px] text-[var(--ink-muted)]"></div>
+                    <h3 id="lightboxTitle"
+                        class="font-serif-ed text-lg sm:text-xl font-medium text-[var(--ink-primary)]"></h3>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.app.toggleLightboxZoom()" id="lightboxZoomBtn"
+                        class="px-3 py-1 rounded-full border border-[var(--rule-strong)] text-xs font-medium cursor-pointer">
+                        1:1 Loupe
+                    </button>
+                    <button type="button" onclick="window.app.closePlateLightbox()"
+                        class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer">
+                        Close ✕
+                    </button>
+                </div>
+            </div>
+
+            <div id="lightboxScrollViewport"
+                class="flex-1 overflow-auto bg-[#141413] flex items-center justify-center p-4">
+                <img id="lightboxHighResImg" src="" alt=""
+                    class="plate-img-render max-h-[76vh] w-auto object-contain" />
+            </div>
+
+            <div id="lightboxCaptionBar"
+                class="px-5 py-3 border-t border-[var(--rule-hairline)] font-serif-ed text-sm text-[var(--ink-secondary)]">
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Toast -->
+    <div id="statusToast"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full border border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-sans-ui text-xs shadow-md">
+    </div>
+
+    <!-- =========================================================================
+       ALVOR APPLICATION CONTROLLER
+       ========================================================================= -->
+    <script>
+        (function () {
+            const hasNative = typeof window.AlvorNative !== "undefined" && window.AlvorNative !== null;
+            const assetPrefix = hasNative ? "https://appassets.androidplatform.net/assets" : "..";
+
+            const DISPLAY_MODE_KEY = "alvor_display_mode";
+            const WELCOME_DISMISSED_KEY = "alvor_welcome_banner_dismissed";
+            const BROWSER_STATE_KEY = "alvor_browser_preview_v1";
+
+            // Visual style examples for Onboarding Step 1
+            const ART_STYLE_CARDS = [
+                {
+                    id: "classical",
+                    label: "Classical Paintings & Engravings",
+                    desc: "Museum etchings, Romantic landscapes & Renaissance prints",
+                    img: `${assetPrefix}/styles/style-classical.jpg`,
+                    defaultPrompt: "Classical copperplate engravings, architectural ruins, and Romantic landscape paintings with rich tonal contrast"
+                },
+                {
+                    id: "ink",
+                    label: "Ink Wash & Woodblock",
+                    desc: "Japanese sumi-e screens & ukiyo-e monochrome compositions",
+                    img: `${assetPrefix}/styles/style-ink.jpg`,
+                    defaultPrompt: "Serene sumi-e ink wash landscapes and traditional woodblock prints with misty mountains, pines, and generous negative space"
+                },
+                {
+                    id: "minimalist",
+                    label: "Minimalist & Geometric",
+                    desc: "Bauhaus balance, quiet architectural lines & pure form",
+                    img: `${assetPrefix}/styles/style-minimalist.jpg`,
+                    defaultPrompt: "Minimalist Bauhaus geometric composition on warm paper, balanced circles and horizon lines, calm negative space"
+                },
+                {
+                    id: "comic",
+                    label: "Comic & Ligne Claire",
+                    desc: "Moebius-inspired ink line-art & graphic novel panels",
+                    img: `${assetPrefix}/styles/style-comic.jpg`,
+                    defaultPrompt: "Clean black-and-white graphic novel ink illustration in the style of Moebius ligne claire, vast desert horizon and architectural linework"
+                },
+                {
+                    id: "botanical",
+                    label: "Botanical & Natural History",
+                    desc: "Scientific flora, marine forms & anatomical plates",
+                    img: `${assetPrefix}/styles/style-botanical.jpg`,
+                    defaultPrompt: "Detailed 19th-century botanical and natural history scientific engravings on laid paper"
+                },
+                {
+                    id: "photography",
+                    label: "Monochrome Photography",
+                    desc: "Large-format silver gelatin landscapes & quiet light",
+                    img: `${assetPrefix}/styles/style-photo.jpg`,
+                    defaultPrompt: "Fine-art large-format black-and-white landscape photography in crisp morning light"
+                }
+            ];
+
+            const BUNDLED_PLATES_CYCLE = [
+                {
+                    title: "Pine Trees (Shōrin-zu byōbu)",
+                    subtitle: "Hasegawa Tōhaku · c. 1595 · Ink on paper",
+                    imageUrl: `${assetPrefix}/plates/tohaku-pines-1595.jpg`,
+                    overview: "Emerging quietly from unpainted paper mist, Tōhaku renders a coastal pine grove using nothing but gradations of carbon ink and empty space."
+                },
+                {
+                    title: "Gothic Church Behind an Oak Grove with Tombs",
+                    subtitle: "Karl Friedrich Schinkel · 1810 · Lithograph",
+                    imageUrl: `${assetPrefix}/plates/schinkel-oaks-1810.jpg`,
+                    overview: "Schinkel balances dense, organic winter oak foliage against soaring geometric Gothic lancets and quiet foreground tombs."
+                },
+                {
+                    title: "Melencolia I",
+                    subtitle: "Albrecht Dürer · 1514 · Copperplate engraving",
+                    imageUrl: `${assetPrefix}/plates/durer-melencolia-1514.jpg`,
+                    overview: "Dürer's master engraving meditates on geometry, measurement, and contemplative stillness in microscopic burin line gradations."
+                },
+                {
+                    title: "Woman with Spider's Web Between Bare Trees",
+                    subtitle: "Caspar David Friedrich · 1803 · Woodcut",
+                    imageUrl: `${assetPrefix}/plates/friedrich-spiderweb-1803.jpg`,
+                    overview: "Stark woodcut line spacing frames solitary human contemplation amid bare winter branches, thistles, and radial spider silk."
+                },
+                {
+                    title: "The Abbey in the Oakwood",
+                    subtitle: "Caspar David Friedrich · 1809–1810 · Alte Nationalgalerie",
+                    imageUrl: `${assetPrefix}/plates/friedrich-abbey-1810.jpg`,
+                    overview: "Silhouetted Gothic ruins and ancient leafless oaks rise out of low winter mist into a quiet twilight gradient."
+                }
+            ];
+
+            const state = {
+                displayMode: localStorage.getItem(DISPLAY_MODE_KEY) || (hasNative ? "dc1" : "paper"),
+                runtimeInfo: {
+                    provider: "gemini",
+                    providerLabel: "Google Gemini",
+                    hasApiKey: false,
+                    model: "gemini-3.8-flash",
+                    allowWebSearch: false,
+                    isProfileConfigured: false,
+                    artSourceMode: "auto",
+                    configuredProviders: { gemini: false, anthropic: false, openai: false, openrouter: false }
+                },
+                profile: {
+                    isConfigured: false,
+                    artStylePreset: "ink",
+                    artPrompt: "Serene sumi-e ink wash landscapes and traditional woodblock prints with misty mountains, pines, and generous negative space",
+                    artSourceMode: "auto",
+                    readingFormats: ["papers", "book_reviews"],
+                    readingTopicsPrompt: "",
+                    bookshelfList: "",
+                    bookshelfQuoteStyle: "section",
+                    bodyPracticeTypes: ["meditation", "yoga"],
+                    bodyPracticeNotes: ""
+                },
+                charter: {
+                    mastheadSubheadMode: "quote",
+                    sectionOrder: ["plate", "reading", "bookshelf", "practice"],
+                    structuralRules: [],
+                    selectionRules: []
+                },
+                availableDates: [],
+                currentDateKey: "welcome",
+                foliosByDate: {},
+                expandedCards: {},
+                plateCycleIdx: 0,
+                wizard: {
+                    step: 1,
+                    draft: null,
+                    tempProvider: "gemini",
+                    tempApiKey: "",
+                    tempWebSearch: false,
+                    scanningShelf: false
+                },
+                activeDrawer: {
+                    isOpen: false,
+                    dateKey: null,
+                    regionId: null,
+                    pinnedSelection: "",
+                    inspectorOpen: false,
+                    isSending: false,
+                    activeRequestId: null,
+                    streamingText: ""
+                },
+                browserThreads: {},
+                lightboxZoomed: false,
+                marginSaveTimers: {},
+                whySaveTimers: {}
+            };
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return "";
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            /* ---------------------------------------------------------------------
+               1. BRIDGE & FALLBACK ADAPTER
+               --------------------------------------------------------------------- */
+            const Adapter = {
+                async init() {
+                    if (hasNative) {
+                        try {
+                            state.runtimeInfo = JSON.parse(window.AlvorNative.getRuntimeStatusJson() || "{}");
+                            state.profile = JSON.parse(window.AlvorNative.getUserProfileJson() || "{}");
+                            state.charter = JSON.parse(window.AlvorNative.getEditorialCharterJson() || "{}");
+                            state.availableDates = JSON.parse(window.AlvorNative.listAvailableDates() || "[]");
+                            for (const dk of state.availableDates) {
+                                const raw = window.AlvorNative.loadFolio(dk);
+                                if (raw && raw !== "{}") state.foliosByDate[dk] = JSON.parse(raw);
+                            }
+                        } catch (e) {
+                            console.warn("Native init warning", e);
+                        }
+                    } else {
+                        try {
+                            const r = await fetch("../seed_folios/welcome.json");
+                            if (r.ok) {
+                                const wf = await r.json();
+                                wf.sections.forEach(s => {
+                                    if (s.imageUrl) s.imageUrl = s.imageUrl.replace("https://appassets.androidplatform.net/assets", "..");
+                                });
+                                state.foliosByDate["welcome"] = wf;
+                            }
+                            const saved = JSON.parse(localStorage.getItem(BROWSER_STATE_KEY) || "null");
+                            if (saved?.profile) state.profile = saved.profile;
+                            if (saved?.charter) state.charter = saved.charter;
+                            if (saved?.foliosByDate) Object.assign(state.foliosByDate, saved.foliosByDate);
+                        } catch (_) { }
+                        state.availableDates = Object.keys(state.foliosByDate);
+                    }
+
+                    if (state.availableDates.length > 0) {
+                        const nonWelcome = state.availableDates.find(d => d !== "welcome");
+                        state.currentDateKey = nonWelcome || state.availableDates[0];
+                    }
+                },
+
+                refreshRuntimeStatus() {
+                    if (!hasNative) return;
+                    try {
+                        state.runtimeInfo = JSON.parse(window.AlvorNative.getRuntimeStatusJson() || "{}");
+                        state.profile = JSON.parse(window.AlvorNative.getUserProfileJson() || "{}");
+                        state.charter = JSON.parse(window.AlvorNative.getEditorialCharterJson() || "{}");
+                    } catch (_) { }
+                },
+
+                reloadDate(dateKey) {
+                    if (!hasNative) return;
+                    try {
+                        const raw = window.AlvorNative.loadFolio(dateKey);
+                        if (raw && raw !== "{}") state.foliosByDate[dateKey] = JSON.parse(raw);
+                    } catch (_) { }
+                },
+
+                loadThread(dateKey, regionId) {
+                    if (hasNative) {
+                        try {
+                            return JSON.parse(window.AlvorNative.loadThread(dateKey, regionId) || "[]");
+                        } catch (_) {
+                            return [];
+                        }
+                    }
+                    return state.browserThreads[`${dateKey}__${regionId}`] || [];
+                }
+            };
+
+            /* ---------------------------------------------------------------------
+               2. NATIVE CALLBACKS (SSE STREAM, GENERATION, CHARTER, BOOKSHELF SCAN)
+               --------------------------------------------------------------------- */
+            window.onAlvorStreamChunk = function (requestId, deltaText, isDone, sourcesJson, errorMsg) {
+                if (state.activeDrawer.activeRequestId !== requestId) return;
+                if (deltaText) {
+                    state.activeDrawer.streamingText += deltaText;
+                    const bubble = document.getElementById("liveStreamingAssistantBubble");
+                    if (bubble) {
+                        bubble.textContent = state.activeDrawer.streamingText;
+                        const c = document.getElementById("discussMessagesContainer");
+                        if (c) c.scrollTop = c.scrollHeight;
+                    }
+                }
+                if (isDone) {
+                    state.activeDrawer.isSending = false;
+                    state.activeDrawer.activeRequestId = null;
+                    state.activeDrawer.streamingText = "";
+                    if (errorMsg) showToast(errorMsg);
+                    renderDrawerMessages(errorMsg);
+                    renderFolio();
+                }
+            };
+
+            window.onAlvorGenerationStatus = function (stage, message, completedFolioJson) {
+                const msgEl = document.getElementById("synthesisProgressMsg");
+                const btnEl = document.getElementById("generateNewFolioBtn");
+                if (msgEl) {
+                    msgEl.classList.remove("hidden");
+                    msgEl.textContent = message;
+                }
+                if (stage === "complete" && completedFolioJson) {
+                    try {
+                        const newFolio = JSON.parse(completedFolioJson);
+                        state.foliosByDate[newFolio.dateKey] = newFolio;
+                        if (!state.availableDates.includes(newFolio.dateKey)) {
+                            state.availableDates.unshift(newFolio.dateKey);
+                        }
+                        state.currentDateKey = newFolio.dateKey;
+                        renderFolio();
+                        window.app.closeTasteDrawer();
+                        showToast(`Edition ${newFolio.displayDate} ready`);
+                    } catch (_) {
+                        window.app.reloadFromNative();
+                    } finally {
+                        if (btnEl) btnEl.disabled = false;
+                        if (msgEl) msgEl.classList.add("hidden");
+                    }
+                } else if (stage === "error") {
+                    if (btnEl) btnEl.disabled = false;
+                    showToast(message || "Could not compose edition");
+                }
+            };
+
+            window.onAlvorCharterUpdated = function (requestId, charterJson, summaryMsg) {
+                try {
+                    state.charter = JSON.parse(charterJson);
+                } catch (_) { }
+                Adapter.reloadDate(state.currentDateKey);
+                const btn = document.getElementById("editionFeedbackBtn");
+                const ack = document.getElementById("editionFeedbackAck");
+                if (btn) btn.disabled = false;
+                if (ack) {
+                    ack.textContent = `✓ ${summaryMsg}`;
+                    ack.classList.remove("hidden");
+                }
+                showToast("Editorial Charter updated for future editions");
+            };
+
+            window.onAlvorBookshelfScanned = function (requestId, booksText, errorMsg) {
+                state.wizard.scanningShelf = false;
+                const statusEl = document.getElementById("shelfScanStatus");
+                if (errorMsg) {
+                    if (statusEl) statusEl.textContent = errorMsg;
+                    showToast(errorMsg);
+                    return;
+                }
+                if (booksText && state.wizard.draft) {
+                    const existing = (state.wizard.draft.bookshelfList || "").trim();
+                    state.wizard.draft.bookshelfList = existing
+                        ? `${existing}\n${booksText}`
+                        : booksText;
+                    const ta = document.getElementById("wizBookshelfTextarea");
+                    if (ta) ta.value = state.wizard.draft.bookshelfList;
+                    const count = booksText.split("\n").filter(Boolean).length;
+                    if (statusEl) statusEl.textContent = `✓ Added ${count} book(s) from shelf photo (photo discarded).`;
+                } else if (statusEl) {
+                    statusEl.textContent = "No readable book spines detected—try a closer photo or type titles below.";
+                }
+            };
+
+            /* ---------------------------------------------------------------------
+               3. RENDER MONOGRAPH FOLIO (OVERVIEW + SLICK DROPDOWNS)
+               --------------------------------------------------------------------- */
+            function applyDisplayModeUI() {
+                document.body.setAttribute("data-display", state.displayMode);
+                ["paper", "dc1", "amber"].forEach(m => {
+                    const btn = document.getElementById(`disp-${m}`);
+                    if (!btn) return;
+                    btn.className = state.displayMode === m
+                        ? "px-2.5 py-0.5 rounded-full font-medium bg-[var(--ink-primary)] text-[var(--bg-canvas)] cursor-pointer"
+                        : "px-2.5 py-0.5 rounded-full text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer";
+                });
+            }
+
+            function renderDateTabs() {
+                const container = document.getElementById("dateTabsContainer");
+                const ordered = [...Object.keys(state.foliosByDate)].sort((a, b) => {
+                    if (a === "welcome") return 1;
+                    if (b === "welcome") return -1;
+                    return b.localeCompare(a);
+                });
+                container.innerHTML = ordered.map(dk => {
+                    const f = state.foliosByDate[dk];
+                    const active = dk === state.currentDateKey;
+                    const lbl = f.shortTabLabel || (dk === "welcome" ? "Sample" : dk.slice(5));
+                    return `
+                        <button
+                            type="button"
+                            onclick="window.app.switchDate('${dk}')"
+                            class="px-2.5 py-1 rounded-full text-xs cursor-pointer shrink-0 ${active
+                            ? "font-semibold text-[var(--ink-primary)] underline underline-offset-4"
+                            : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"}"
+                        >${escapeHtml(lbl)}</button>
+                    `;
+                }).join("");
+            }
+
+            function renderWelcomeBanner(folio) {
+                const banner = document.getElementById("gentleWelcomeBanner");
+                if (!banner) return;
+                const dismissed = localStorage.getItem(WELCOME_DISMISSED_KEY) === "1";
+                const show = (folio?.isWelcomeSample && !state.profile.isConfigured && !dismissed) ||
+                    (folio?.isWelcomeSample && !dismissed);
+                banner.classList.toggle("hidden", !show);
+            }
+
+            function renderMastheadSubhead(sub) {
+                const mount = document.getElementById("mastheadSubheadMount");
+                if (!mount) return;
+                if (!sub || !sub.visible || sub.mode === "hidden" || !sub.text) {
+                    mount.innerHTML = "";
+                    return;
+                }
+                if (sub.mode === "quote") {
+                    mount.innerHTML = `
+                        <blockquote class="font-serif-ed italic text-[16px] text-[var(--ink-secondary)] leading-relaxed">
+                            ${escapeHtml(sub.text)}
+                            ${sub.attribution ? `<span class="not-italic font-mono-code text-[11px] text-[var(--ink-muted)] ml-1.5">— ${escapeHtml(sub.attribution)}</span>` : ""}
+                        </blockquote>
+                    `;
+                } else {
+                    mount.innerHTML = `
+                        <p class="font-serif-ed italic text-[16px] text-[var(--ink-muted)] leading-relaxed">
+                            ${escapeHtml(sub.text)}
+                        </p>
+                    `;
+                }
+            }
+
+            function buildSectionUtilityDrawer(dateKey, sec) {
+                const folio = state.foliosByDate[dateKey];
+                const rid = sec.sectionId;
+                const domKey = `${dateKey}__${rid}`;
+                const noteVal = folio?.userState?.marginNotes?.[rid] || "";
+                const voteObj = folio?.userState?.feedbackVotes?.[rid] || { vote: null, reasonNote: "", tags: [] };
+
+                return `
+                    <div class="mt-5 pt-4 border-t border-[var(--rule-hairline)] space-y-3 font-sans-ui">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <button
+                                    type="button"
+                                    onclick="window.app.castVote('${dateKey}', '${rid}', 'up')"
+                                    class="px-3 py-1 rounded-full border cursor-pointer ${voteObj.vote === "up"
+                        ? "border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium"
+                        : "border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)]"}"
+                                >👍 More like this</button>
+                                <button
+                                    type="button"
+                                    onclick="window.app.castVote('${dateKey}', '${rid}', 'down')"
+                                    class="px-3 py-1 rounded-full border cursor-pointer ${voteObj.vote === "down"
+                        ? "border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium"
+                        : "border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)]"}"
+                                >👎 Less</button>
+                            </div>
+
+                            <button
+                                type="button"
+                                onclick="window.app.toggleMarginBox('${domKey}')"
+                                class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] cursor-pointer"
+                            >
+                                ✎ Margin note ${noteVal ? "•" : ""}
+                            </button>
+                        </div>
+
+                        <!-- 1-Sentence "Why?" Rationale Box when Thumbs Up or Down is active -->
+                        <div id="vote-why-wrap-${domKey}" class="${voteObj.vote ? "" : "hidden"} pt-0.5">
+                            <div class="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    value="${escapeHtml(voteObj.reasonNote || "")}"
+                                    oninput="window.app.onVoteReasonInput('${dateKey}', '${rid}', this.value)"
+                                    placeholder="${voteObj.vote === 'up' ? 'Why did this resonate? (1 sentence — guides future editions)' : 'Why skip this in the future? (1 sentence — e.g., too broad, wrong subfield)'}"
+                                    class="flex-1 px-3.5 py-1.5 rounded-full border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none"
+                                />
+                                <span id="vote-why-saved-${domKey}" class="font-mono-code text-[10px] text-[var(--ink-muted)] shrink-0">
+                                    ${voteObj.reasonNote ? "Saved ✓" : ""}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Ruled Marginalia Box -->
+                        <div id="margin-wrap-${domKey}" class="${noteVal ? "" : "hidden"} pt-1">
+                            <div class="flex items-center justify-between text-[10px] font-mono-code text-[var(--ink-muted)] mb-1">
+                                <span>Margin note</span>
+                                <span id="margin-saved-ind-${domKey}">${noteVal ? "Saved" : ""}</span>
+                            </div>
+                            <textarea
+                                rows="2"
+                                oninput="window.app.onMarginInput('${dateKey}', '${rid}', this.value)"
+                                placeholder="Write a quiet note, question, or reflection..."
+                                class="w-full px-3 py-1 rounded-lg border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] focus:outline-none ruled-margin-textarea font-serif-ed text-[15.5px] text-[var(--ink-primary)]"
+                            >${escapeHtml(noteVal)}</textarea>
+                        </div>
+                    </div>
+                `;
+            }
+
+            function renderAllSections(dateKey, sections) {
+                const mount = document.getElementById("sectionsMount");
+                if (!mount) return;
+
+                mount.innerHTML = (sections || []).map(sec => {
+                    const rid = sec.sectionId;
+                    const domKey = `${dateKey}__${rid}`;
+                    const isOpen = Boolean(state.expandedCards[domKey]);
+                    const threadMsgs = Adapter.loadThread(dateKey, rid);
+                    const folio = state.foliosByDate[dateKey];
+                    const hasNote = Boolean(folio?.userState?.marginNotes?.[rid]);
+
+                    const isPlate = sec.kind === "plate";
+                    const isBookshelf = sec.kind === "bookshelf";
+
+                    const metricsHtml = (sec.metrics || []).length > 0 ? `
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 px-4 rounded-xl bg-[var(--bg-card)] border border-[var(--rule-hairline)]">
+                            ${sec.metrics.map(m => `
+                                <div>
+                                    <div class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)]">${escapeHtml(m.label)}</div>
+                                    <div class="font-mono-code text-xs font-medium text-[var(--ink-primary)] mt-0.5">${escapeHtml(m.value)}</div>
+                                </div>
+                            `).join("")}
+                        </div>
+                    ` : "";
+
+                    const bulletsHtml = (sec.detailBullets || []).length > 0 ? `
+                        <ul class="space-y-2.5 pl-4 border-l border-[var(--rule-strong)]">
+                            ${sec.detailBullets.map(b => `
+                                <li class="font-serif-ed text-[16.5px] leading-[1.65] text-[var(--ink-primary)]">${escapeHtml(b)}</li>
+                            `).join("")}
+                        </ul>
+                    ` : "";
+
+                    const paragraphsHtml = (sec.detailParagraphs || []).length > 0 ? `
+                        <div class="space-y-3.5">
+                            ${sec.detailParagraphs.map(p => `
+                                <p class="font-serif-ed text-[16.5px] leading-[1.72] text-[var(--ink-primary)]">${escapeHtml(p)}</p>
+                            `).join("")}
+                        </div>
+                    ` : "";
+
+                    const calloutHtml = sec.calloutBody ? `
+                        <div class="pl-4 border-l-2 border-[var(--rule-strong)] py-1">
+                            ${sec.calloutTitle ? `<div class="font-mono-code text-[10px] uppercase tracking-wider text-[var(--ink-muted)] mb-1">${escapeHtml(sec.calloutTitle)}</div>` : ""}
+                            <p class="font-serif-ed text-[16px] leading-[1.65] text-[var(--ink-secondary)]">${escapeHtml(sec.calloutBody)}</p>
+                        </div>
+                    ` : "";
+
+                    return `
+                        <article data-region-id="${escapeHtml(rid)}" data-region-label="${escapeHtml(sec.eyebrow)}" class="py-9">
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--ink-muted)]">
+                                    ${escapeHtml(sec.eyebrow)}
+                                </span>
+                                <div class="flex items-center gap-3">
+                                    ${sec.badge ? `<span class="font-mono-code text-[10.5px] text-[var(--ink-muted)]">${escapeHtml(sec.badge)}</span>` : ""}
+                                    ${isPlate && folio.isWelcomeSample ? `
+                                        <button type="button" onclick="window.app.cycleSamplePlate()" class="font-mono-code text-[10.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">
+                                            ↻ Sample plate
+                                        </button>
+                                    ` : ""}
+                                </div>
+                            </div>
+
+                            ${isPlate && sec.imageUrl ? `
+                                <figure class="my-3.5 rounded-xl overflow-hidden bg-[var(--plate-mat)] border border-[var(--rule-hairline)] p-3 sm:p-5">
+                                    <img
+                                        src="${escapeHtml(sec.imageUrl)}"
+                                        alt="${escapeHtml(sec.title)}"
+                                        onclick="window.app.openPlateLightbox('${escapeHtml(rid)}')"
+                                        class="plate-img-render w-full max-h-[450px] object-contain mx-auto block cursor-zoom-in"
+                                    />
+                                </figure>
+                            ` : ""}
+
+                            <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                                <h2 class="font-serif-ed text-[20px] sm:text-[22px] font-medium leading-[1.32] text-[var(--ink-primary)]">
+                                    ${escapeHtml(sec.title)}
+                                </h2>
+                                ${isPlate && sec.subtitle ? `<span class="font-mono-code text-[11px] text-[var(--ink-muted)] shrink-0">${escapeHtml(sec.subtitle)}</span>` : ""}
+                            </div>
+
+                            ${!isPlate && sec.subtitle ? `
+                                <div class="font-mono-code text-[11px] text-[var(--ink-muted)] mt-1">
+                                    ${escapeHtml(sec.subtitle)}
+                                </div>
+                            ` : ""}
+
+                            ${isBookshelf ? `
+                                <blockquote class="my-3.5 pl-4 border-l border-[var(--rule-strong)] font-serif-ed italic text-[18px] leading-[1.62] text-[var(--ink-primary)]">
+                                    ${escapeHtml(sec.overview)}
+                                    ${sec.quoteAttribution ? `<footer class="not-italic font-mono-code text-[11px] text-[var(--ink-muted)] mt-2">— ${escapeHtml(sec.quoteAttribution)}</footer>` : ""}
+                                </blockquote>
+                            ` : `
+                                <p class="font-serif-ed text-[17px] leading-[1.68] text-[var(--ink-secondary)] mt-2.5">
+                                    ${escapeHtml(sec.overview)}
+                                </p>
+                            `}
+
+                            <!-- Slick Progressive-Disclosure Bar -->
+                            <div class="mt-4 flex items-center justify-between gap-3 font-sans-ui text-xs">
+                                <button
+                                    type="button"
+                                    onclick="window.app.toggleCardDetail('${dateKey}', '${escapeHtml(rid)}')"
+                                    class="inline-flex items-center gap-1.5 py-1 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] font-medium cursor-pointer"
+                                >
+                                    <span id="card-chevron-${domKey}" class="font-mono-code text-[11px]">${isOpen ? "▴" : "▾"}</span>
+                                    <span id="card-toggle-lbl-${domKey}" data-closed-label="${escapeHtml(sec.dropdownLabel || 'Read more')}">
+                                        ${isOpen ? "Fold details" : escapeHtml(sec.dropdownLabel || "Read more")}
+                                    </span>
+                                    ${hasNote && !isOpen ? `<span class="font-mono-code text-[10px] text-[var(--ink-muted)]">· ✎</span>` : ""}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onclick="window.app.openDiscussDrawer('${dateKey}', '${escapeHtml(rid)}')"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                                >
+                                    <span>✦ Discuss</span>
+                                    ${threadMsgs.length > 0 ? `<span class="font-mono-code text-[10px]">(${threadMsgs.length})</span>` : ""}
+                                </button>
+                            </div>
+
+                            <!-- Expandable Detail Panel -->
+                            <div id="card-detail-${domKey}" class="${isOpen ? "" : "hidden"} pt-5 mt-4 border-t border-[var(--rule-hairline)] space-y-4">
+                                ${isPlate ? `
+                                    <div class="flex justify-end font-mono-code text-[11px]">
+                                        <button type="button" onclick="window.app.openPlateLightbox('${escapeHtml(rid)}')" class="underline text-[var(--ink-primary)] cursor-pointer">
+                                            ⤢ Open full-screen 1:1 loupe
+                                        </button>
+                                    </div>
+                                ` : ""}
+                                ${metricsHtml}
+                                ${bulletsHtml}
+                                ${paragraphsHtml}
+                                ${calloutHtml}
+                                ${buildSectionUtilityDrawer(dateKey, sec)}
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            function renderBeyondThePageSection() {
+                const folio = state.foliosByDate[state.currentDateKey];
+                const container = document.getElementById("beyondThePageList");
+                if (!folio || !container) return;
+
+                const entries = folio.beyondThePage || [];
+                if (entries.length === 0) {
+                    container.innerHTML = `
+                        <p class="font-serif-ed italic text-[15.5px] text-[var(--ink-muted)]">
+                            Side-conversations you explore in ✦ Discuss can be distilled and bound here at day's end.
+                        </p>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = entries.map(entry => {
+                    const msgs = entry.messages || [];
+                    return `
+                        <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] overflow-hidden">
+                            <button
+                                type="button"
+                                onclick="window.app.toggleBtpAccordion('${escapeHtml(entry.ledgerId)}')"
+                                class="w-full text-left px-4 py-3.5 flex items-baseline justify-between gap-3 cursor-pointer hover:bg-[var(--bg-subtle)]"
+                            >
+                                <div class="space-y-1 flex-1">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)]">${escapeHtml(entry.originBadge)}</span>
+                                        <span class="font-serif-ed font-medium text-[17px] text-[var(--ink-primary)]">${escapeHtml(entry.coreThesis)}</span>
+                                    </div>
+                                </div>
+                                <span id="btp-chevron-${escapeHtml(entry.ledgerId)}" class="font-mono-code text-[11px] text-[var(--ink-muted)] shrink-0">▾ Read</span>
+                            </button>
+
+                            <div id="btp-body-${escapeHtml(entry.ledgerId)}" class="hidden border-t border-[var(--rule-hairline)] p-4 sm:p-5 space-y-3.5 bg-[var(--bg-canvas)]">
+                                <p class="font-serif-ed text-[16px] leading-[1.65] text-[var(--ink-secondary)]">${escapeHtml(entry.distilledInsight)}</p>
+                                <div class="space-y-3 pt-1">
+                                    ${msgs.map(turn => `
+                                        <div class="p-3.5 rounded-xl border border-[var(--rule-hairline)] ${turn.role === 'user' ? 'bg-[var(--bg-subtle)]' : 'bg-[var(--bg-sheet)]'}">
+                                            <div class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)] mb-1">${turn.role === "user" ? "Question" : "Synthesis"}</div>
+                                            <div class="font-serif-ed text-[15.5px] leading-[1.65] text-[var(--ink-primary)] whitespace-pre-line">${escapeHtml(turn.content)}</div>
+                                        </div>
+                                    `).join("")}
+                                </div>
+                                <div class="flex justify-end gap-3 pt-1 font-sans-ui text-xs">
+                                    <button type="button" onclick="window.app.openDiscussDrawer('${state.currentDateKey}', '${escapeHtml(entry.regionId)}')" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">↗ Continue</button>
+                                    <button type="button" onclick="window.app.removeBtpEntry('${state.currentDateKey}', '${escapeHtml(entry.ledgerId)}')" class="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            function updateStatusBadges() {
+                Adapter.refreshRuntimeStatus();
+                let totalItems = 0;
+                for (const f of Object.values(state.foliosByDate)) {
+                    totalItems += (f.beyondThePage || []).length;
+                    totalItems += Object.values(f.userState?.marginNotes || {}).filter(Boolean).length;
+                }
+                const badge = document.getElementById("ledgerTotalBadge");
+                if (badge) badge.textContent = totalItems > 0 ? `(${totalItems})` : "";
+
+                const statusEl = document.getElementById("persistenceStatusBadge");
+                if (statusEl && hasNative) {
+                    const provShort = state.runtimeInfo.providerLabel || "AI";
+                    statusEl.textContent = state.runtimeInfo.hasApiKey
+                        ? `${state.runtimeInfo.model} · Search ${state.runtimeInfo.allowWebSearch ? "On" : "Off"}`
+                        : `Offline · Add ${provShort} key in ⚙`;
+                }
+                const drawerLbl = document.getElementById("drawerModelStatusLabel");
+                if (drawerLbl && hasNative) {
+                    drawerLbl.textContent = `${state.runtimeInfo.providerLabel || "AI"} (${state.runtimeInfo.model}) · Web search: ${state.runtimeInfo.allowWebSearch ? "On" : "Off"}`;
+                }
+            }
+
+            function renderFolio() {
+                applyDisplayModeUI();
+                renderDateTabs();
+                const folio = state.foliosByDate[state.currentDateKey];
+                if (!folio) return;
+
+                renderWelcomeBanner(folio);
+                if (folio.isWelcomeSample) {
+                    const liveDateStr = new Date().toLocaleDateString("en-US", {
+                        weekday: "long",
+                        month: "long",
+                        day: "numeric",
+                        year: "numeric"
+                    });
+                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.1 · Sample Edition";
+                    document.getElementById("folioDateHeadline").textContent = liveDateStr;
+                } else {
+                    document.getElementById("folioEditionLabel").textContent = folio.editionLabel || "Alvor";
+                    document.getElementById("folioDateHeadline").textContent = folio.displayDate || folio.dateKey;
+                }
+                renderMastheadSubhead(folio.mastheadSubhead);
+                renderAllSections(state.currentDateKey, folio.sections);
+                renderBeyondThePageSection();
+                updateStatusBadges();
+            }
+
+            /* ---------------------------------------------------------------------
+               4. 4-STEP ONBOARDING / TAILORING WIZARD RENDERER
+               --------------------------------------------------------------------- */
+            function renderWizardStep() {
+                const step = state.wizard.step;
+                const d = state.wizard.draft;
+                const eye = document.getElementById("wizardStepEyebrow");
+                const title = document.getElementById("wizardStepTitle");
+                const body = document.getElementById("wizardBodyContainer");
+                const prevBtn = document.getElementById("wizardPrevBtn");
+                const nextBtn = document.getElementById("wizardNextBtn");
+                const saveOnlyBtn = document.getElementById("wizardSaveOnlyBtn");
+
+                prevBtn.style.visibility = step === 1 ? "hidden" : "visible";
+                saveOnlyBtn.classList.toggle("hidden", step !== 4);
+                nextBtn.textContent = step === 4 ? "Save & Compose Edition →" : "Next →";
+
+                if (step === 1) {
+                    eye.textContent = "Question 1 of 4 · Morning Visual";
+                    title.textContent = "What kind of art would you like to see in the morning?";
+                    body.innerHTML = `
+                        <p class="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                            Pick a visual direction below for inspiration, then describe the mood or style of images you'd like to wake up to.
+                        </p>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            ${ART_STYLE_CARDS.map(card => {
+                        const sel = d.artStylePreset === card.id;
+                        return `
+                                    <button
+                                        type="button"
+                                        onclick="window.app.selectWizardArtPreset('${card.id}')"
+                                        class="text-left rounded-xl overflow-hidden border ${sel ? 'border-2 border-[var(--rule-strong)] bg-[var(--bg-subtle)]' : 'border-[var(--rule-hairline)] bg-[var(--bg-sheet)]'} p-2 space-y-1.5 cursor-pointer"
+                                    >
+                                        <img src="${escapeHtml(card.img)}" alt="${escapeHtml(card.label)}" class="plate-img-render w-full h-24 object-cover rounded-lg bg-[var(--plate-mat)]" />
+                                        <div class="text-xs font-medium text-[var(--ink-primary)] leading-tight">${escapeHtml(card.label)}</div>
+                                        <div class="text-[10.5px] text-[var(--ink-muted)] leading-snug">${escapeHtml(card.desc)}</div>
+                                    </button>
+                                `;
+                    }).join("")}
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Your Morning Visual Prompt</label>
+                            <textarea
+                                rows="2"
+                                oninput="window.app.updateWizardField('artPrompt', this.value)"
+                                placeholder="Describe the paintings, linework, architecture, landscapes, or style you'd love to see..."
+                                class="w-full px-3.5 py-2 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none"
+                            >${escapeHtml(d.artPrompt || "")}</textarea>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Artwork Source (Changeable anytime in ⚙ Settings)</label>
+                            <div class="flex flex-wrap gap-2 text-xs">
+                                ${[
+                            ["auto", "Automatic (Museum + AI)"],
+                            ["museum", "Real Museum Scans Only"],
+                            ["ai", "AI Generated Art (Gemini / OpenAI)"]
+                        ].map(([val, lbl]) => `
+                                    <button type="button" onclick="window.app.updateWizardField('artSourceMode', '${val}'); window.app.rerenderWizard();"
+                                        class="px-3 py-1.5 rounded-full border cursor-pointer ${d.artSourceMode === val ? 'border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium' : 'border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-secondary)]'}">
+                                        ${escapeHtml(lbl)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `;
+                } else if (step === 2) {
+                    eye.textContent = "Question 2 of 4 · Morning Reading";
+                    title.textContent = "What would you like to read over morning coffee?";
+                    const fmts = d.readingFormats || [];
+                    const formatOpts = [
+                        ["papers", "Newly Posted Research Papers (arXiv / PubMed)"],
+                        ["news", "Focused Subject News & Developments"],
+                        ["book_reviews", "Short Reviews of New & Notable Books"],
+                        ["essays", "Conceptual Syntheses & Deep Dives"]
+                    ];
+                    const needsSearchHint = (fmts.includes("news") || fmts.includes("book_reviews")) && !state.runtimeInfo.allowWebSearch && !state.wizard.tempWebSearch;
+
+                    body.innerHTML = `
+                        <div class="space-y-2">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Select Reading Formats (One or more)</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                ${formatOpts.map(([id, lbl]) => {
+                        const active = fmts.includes(id);
+                        return `
+                                        <button type="button" onclick="window.app.toggleWizardArrayField('readingFormats', '${id}')"
+                                            class="text-left px-3.5 py-2.5 rounded-xl border text-xs cursor-pointer ${active ? 'border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium' : 'border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-primary)]'}">
+                                            ${active ? "✓ " : ""}${escapeHtml(lbl)}
+                                        </button>
+                                    `;
+                    }).join("")}
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Your Specific Topics, Fields, or Questions</label>
+                            <textarea
+                                rows="3"
+                                oninput="window.app.updateWizardField('readingTopicsPrompt', this.value)"
+                                placeholder="e.g., 'Long-video computer vision and clinical GI trials', or 'Renewable energy grid storage, jazz history, and newly published Literary fiction'..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none"
+                            >${escapeHtml(d.readingTopicsPrompt || "")}</textarea>
+                        </div>
+
+                        ${needsSearchHint ? `
+                            <div class="p-3 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] flex items-center justify-between gap-3 text-xs">
+                                <span class="text-[var(--ink-secondary)]">Live Web Search is off by default. Enable it so your AI provider can look up current news &amp; newly published books?</span>
+                                <button type="button" onclick="window.app.enableWizardWebSearch()" class="px-3 py-1.5 rounded-full border border-[var(--rule-strong)] font-medium shrink-0 cursor-pointer">
+                                    Enable Search
+                                </button>
+                            </div>
+                        ` : ""}
+                    `;
+                } else if (step === 3) {
+                    eye.textContent = "Question 3 of 4 · Your Bookshelf";
+                    title.textContent = "Which books matter to you—and how should they appear?";
+                    body.innerHTML = `
+                        <p class="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                            List favorite books or authors—or attach a photo of your bookshelf so Alvor can read the spines and surface anchoring quotes and conceptual bridges that help ideas stick.
+                        </p>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="document.getElementById('bookshelfPhotoInput').click()"
+                                class="px-4 py-2 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs font-medium text-[var(--ink-primary)] cursor-pointer">
+                                📷 Attach Photo of Bookshelf
+                            </button>
+                            <span id="shelfScanStatus" class="font-mono-code text-[11px] text-[var(--ink-muted)]">
+                                ${state.wizard.scanningShelf ? "Reading book spines..." : "Photo stays local & is discarded after reading titles."}
+                            </span>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Books &amp; Authors You Care About</label>
+                            <textarea
+                                id="wizBookshelfTextarea"
+                                rows="4"
+                                oninput="window.app.updateWizardField('bookshelfList', this.value)"
+                                placeholder="e.g., Principles of Neural Design — Sterling & Laughlin&#10;The Book of Why — Judea Pearl&#10;Meditations — Marcus Aurelius..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none"
+                            >${escapeHtml(d.bookshelfList || "")}</textarea>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">How to Include Bookshelf Quotes</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                ${[
+                            ["section", "Dedicated Bookshelf section + synthesis"],
+                            ["masthead_quote", "Short quote right beneath today's date"],
+                            ["both", "Both (Quote under date + Bookshelf section)"],
+                            ["off", "Skip bookshelf quotes"]
+                        ].map(([val, lbl]) => `
+                                    <button type="button" onclick="window.app.updateWizardField('bookshelfQuoteStyle', '${val}'); window.app.rerenderWizard();"
+                                        class="text-left px-3.5 py-2 rounded-xl border cursor-pointer ${d.bookshelfQuoteStyle === val ? 'border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium' : 'border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-primary)]'}">
+                                        ${escapeHtml(lbl)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `;
+                } else if (step === 4) {
+                    eye.textContent = "Question 4 of 4 · Body & Mind (5 Minutes)";
+                    title.textContent = "How would you like to move or settle for 5 minutes?";
+                    const bTypes = d.bodyPracticeTypes || [];
+                    const practiceOpts = [
+                        ["meditation", "Meditation & Attention Inquiry"],
+                        ["yoga", "Morning Yoga & Joint Mobility"],
+                        ["calisthenics", "5-Min Calisthenics & Strength"],
+                        ["breathwork", "Breathwork & Nervous System Reset"]
+                    ];
+
+                    body.innerHTML = `
+                        <p class="text-xs text-[var(--ink-secondary)] leading-relaxed">
+                            Choose one or more 5-minute practices to build long-term physical ease and mental clarity (pick several to rotate across the week).
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${practiceOpts.map(([id, lbl]) => {
+                        const active = bTypes.includes(id);
+                        return `
+                                    <button type="button" onclick="window.app.toggleWizardArrayField('bodyPracticeTypes', '${id}')"
+                                        class="text-left px-3.5 py-2.5 rounded-xl border text-xs cursor-pointer ${active ? 'border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium' : 'border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-primary)]'}">
+                                        ${active ? "✓ " : ""}${escapeHtml(lbl)}
+                                    </button>
+                                `;
+                    }).join("")}
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <label class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)] block">Goals, Stiff Areas, or Equipment (Optional)</label>
+                            <input
+                                type="text"
+                                value="${escapeHtml(d.bodyPracticeNotes || "")}"
+                                oninput="window.app.updateWizardField('bodyPracticeNotes', this.value)"
+                                placeholder="e.g., '5 minutes, tight hips & shoulders from desk work, pull-up bar available, no fluff'..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none"
+                            />
+                        </div>
+
+                        <div class="p-4 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] space-y-3">
+                            <div class="font-mono-code text-[10.5px] uppercase text-[var(--ink-primary)]">
+                                AI Provider &amp; API Key (Encrypted On-Device Only)
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 text-xs">
+                                ${[
+                                    ["gemini", "Google Gemini", "AIza..."],
+                                    ["anthropic", "Anthropic Claude", "sk-ant-..."],
+                                    ["openai", "OpenAI", "sk-..."],
+                                    ["openrouter", "OpenRouter / Custom", "sk-or-..."]
+                                ].map(([pid, plbl]) => {
+                                    const active = (state.wizard.tempProvider || "gemini") === pid;
+                                    const saved = Boolean(state.runtimeInfo.configuredProviders?.[pid]);
+                                    return `
+                                        <button type="button" onclick="window.app.selectWizardProvider('${pid}')"
+                                            class="px-3 py-1.5 rounded-full border cursor-pointer ${active ? 'border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium' : 'border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)]'}">
+                                            ${escapeHtml(plbl)}${saved ? " ✓" : ""}
+                                        </button>
+                                    `;
+                                }).join("")}
+                            </div>
+                            <p class="text-[11.5px] text-[var(--ink-muted)] leading-relaxed">
+                                ${state.runtimeInfo.configuredProviders?.[state.wizard.tempProvider || "gemini"]
+                                    ? "✓ Key already saved securely on this device for the selected provider (leave blank to keep it, or paste a new key to replace)."
+                                    : "Paste your API key for the selected provider (Gemini, Claude, OpenAI, or OpenRouter). Stored strictly in Android Keystore AES-256 storage—never leaves your device."}
+                            </p>
+                            <input
+                                type="password"
+                                autocomplete="off"
+                                value="${escapeHtml(state.wizard.tempApiKey || "")}"
+                                oninput="window.app.updateWizardTempKey(this.value)"
+                                placeholder="${{ gemini: 'AIza...', anthropic: 'sk-ant-...', openai: 'sk-...', openrouter: 'sk-or-...' }[state.wizard.tempProvider || 'gemini'] || 'Paste API key...'}"
+                                class="w-full px-3.5 py-2 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] font-mono-code text-xs text-[var(--ink-primary)] focus:outline-none"
+                            />
+                        </div>
+                    `;
+                }
+            }
+
+            /* ---------------------------------------------------------------------
+               5. TEXT SELECTION -> "✦ DISCUSS SELECTION"
+               --------------------------------------------------------------------- */
+            let pendingSelection = null;
+            let selectionDebounce = null;
+
+            function evaluateTextSelection() {
+                const pill = document.getElementById("selectionDiscussPill");
+                const sel = window.getSelection();
+                const text = sel ? sel.toString().trim() : "";
+                if (!text || text.length < 10 || sel.rangeCount === 0) {
+                    pill.classList.add("hidden");
+                    pendingSelection = null;
+                    return;
+                }
+                const anchorNode = sel.anchorNode;
+                const el = anchorNode?.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
+                if (el?.closest?.("textarea, input, #discussDrawerBackdrop, #onboardingModalBackdrop")) {
+                    pill.classList.add("hidden");
+                    return;
+                }
+                const articleEl = el?.closest?.("article[data-region-id]");
+                if (!articleEl) {
+                    pill.classList.add("hidden");
+                    return;
+                }
+                const regionId = articleEl.getAttribute("data-region-id");
+                const regionLabel = articleEl.getAttribute("data-region-label") || regionId;
+                const rect = sel.getRangeAt(0).getBoundingClientRect();
+                if (rect.width === 0 && rect.height === 0) return;
+
+                pendingSelection = {
+                    dateKey: state.currentDateKey,
+                    regionId,
+                    quote: text.slice(0, 480)
+                };
+                document.getElementById("selectionRegionTag").textContent = regionLabel;
+                pill.style.top = `${Math.max(12, rect.top - 46)}px`;
+                pill.style.left = `${Math.min(window.innerWidth - 230, Math.max(12, rect.left))}px`;
+                pill.classList.remove("hidden");
+            }
+
+            document.addEventListener("mouseup", (e) => {
+                const pill = document.getElementById("selectionDiscussPill");
+                if (pill && pill.contains(e.target)) return;
+                setTimeout(evaluateTextSelection, 20);
+            });
+            document.addEventListener("selectionchange", () => {
+                clearTimeout(selectionDebounce);
+                selectionDebounce = setTimeout(evaluateTextSelection, 140);
+            });
+            document.getElementById("selectionDiscussBtn").addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!pendingSelection) return;
+                const { dateKey, regionId, quote } = pendingSelection;
+                pendingSelection = null;
+                document.getElementById("selectionDiscussPill").classList.add("hidden");
+                window.getSelection()?.removeAllRanges();
+                window.app.openDiscussDrawer(dateKey, regionId, quote);
+            });
+
+            /* ---------------------------------------------------------------------
+               6. COLLOQUY DRAWER HELPERS
+               --------------------------------------------------------------------- */
+            function buildSectionContextObject(dateKey, regionId) {
+                const folio = state.foliosByDate[dateKey];
+                const sec = (folio?.sections || []).find(s => s.sectionId === regionId);
+                if (!sec) return null;
+                return {
+                    editionDate: folio.displayDate,
+                    sectionId: sec.sectionId,
+                    category: sec.eyebrow,
+                    title: sec.title,
+                    subtitle: sec.subtitle || "",
+                    overview: sec.overview,
+                    details: [...(sec.detailParagraphs || []), ...(sec.detailBullets || [])].join("\n\n"),
+                    callout: sec.calloutBody || "",
+                    userMarginNote: folio.userState?.marginNotes?.[regionId] || ""
+                };
+            }
+
+            function refreshDrawerInspector() {
+                const { dateKey, regionId, pinnedSelection } = state.activeDrawer;
+                const ctx = buildSectionContextObject(dateKey, regionId);
+                if (!ctx) return;
+
+                document.getElementById("drawerBoundRegionCategory").textContent = ctx.category;
+                document.getElementById("drawerBoundDateLabel").textContent = `· ${ctx.editionDate}`;
+                document.getElementById("drawerBoundTitle").textContent = ctx.title;
+                document.getElementById("isolatedThreadKeyLabel").textContent = `${dateKey} / ${regionId}`;
+                document.getElementById("contextPayloadPre").textContent = JSON.stringify(
+                    pinnedSelection ? { selectedPassage: pinnedSelection, ...ctx } : ctx,
+                    null,
+                    2
+                );
+
+                const pinBanner = document.getElementById("pinnedSelectionBanner");
+                if (pinnedSelection) {
+                    document.getElementById("pinnedSelectionQuote").textContent = `“${pinnedSelection}”`;
+                    pinBanner.classList.remove("hidden");
+                } else {
+                    pinBanner.classList.add("hidden");
+                }
+            }
+
+            function renderDrawerMessages(errorMsg = null) {
+                const { dateKey, regionId, isSending, streamingText } = state.activeDrawer;
+                if (!dateKey || !regionId) return;
+
+                const messages = Adapter.loadThread(dateKey, regionId);
+                const folio = state.foliosByDate[dateKey];
+                const sec = (folio?.sections || []).find(s => s.sectionId === regionId);
+                const starters = sec?.starterPrompts || [];
+                const container = document.getElementById("discussMessagesContainer");
+
+                document.getElementById("distillSingleThreadBtn").disabled = messages.length === 0 || isSending;
+                document.getElementById("discussSendBtn").disabled = isSending;
+
+                let html = "";
+                if (starters.length > 0 && messages.length === 0) {
+                    html += `
+                        <div class="space-y-2">
+                            <div class="font-mono-code text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">Suggested questions</div>
+                            <div class="space-y-1.5">
+                                ${starters.map((sp, i) => `
+                                    <button type="button" ${isSending ? "disabled" : ""} onclick="window.app.fireStarterPrompt(${i})"
+                                        class="w-full text-left px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] leading-relaxed cursor-pointer">
+                                        ${escapeHtml(sp)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        </div>
+                    `;
+                }
+
+                for (const m of messages) {
+                    if (m.role === "user") {
+                        html += `
+                            <div class="ml-8 p-3.5 rounded-2xl bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs sm:text-sm space-y-1">
+                                ${m.selectedSnippet ? `<div class="font-serif-ed italic text-xs opacity-80 border-l border-current pl-2 mb-1.5">“${escapeHtml(m.selectedSnippet)}”</div>` : ""}
+                                <div class="whitespace-pre-line">${escapeHtml(m.content)}</div>
+                            </div>
+                        `;
+                    } else {
+                        const sources = m.groundingSources || [];
+                        html += `
+                            <div class="mr-4 p-4 rounded-2xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] space-y-2.5">
+                                <div class="font-serif-ed text-[16.5px] leading-[1.68] whitespace-pre-line">${escapeHtml(m.content)}</div>
+                                ${sources.length > 0 ? `
+                                    <div class="pt-2 border-t border-[var(--rule-hairline)] flex flex-wrap gap-1.5">
+                                        ${sources.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener" class="font-mono-code text-[10px] px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--ink-secondary)] underline">${escapeHtml(s.title)}</a>`).join("")}
+                                    </div>
+                                ` : ""}
+                            </div>
+                        `;
+                    }
+                }
+
+                if (isSending) {
+                    html += `
+                        <div class="mr-4 p-4 rounded-2xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)]">
+                            <div id="liveStreamingAssistantBubble" class="font-serif-ed text-[16.5px] leading-[1.68] whitespace-pre-line">${escapeHtml(streamingText || "Thinking...")}</div>
+                        </div>
+                    `;
+                }
+
+                if (errorMsg) {
+                    html += `
+                        <div class="p-3.5 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-card)] text-xs font-mono-code text-[var(--ink-primary)] flex items-center justify-between gap-3">
+                            <span>${escapeHtml(errorMsg)}</span>
+                            <button type="button" onclick="window.app.openSettings()" class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] shrink-0 cursor-pointer">⚙ Settings</button>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+                container.scrollTop = container.scrollHeight;
+            }
+
+            function executeDrawerTurn(promptText) {
+                const { dateKey, regionId, pinnedSelection } = state.activeDrawer;
+                if (!dateKey || !regionId || !promptText.trim() || state.activeDrawer.isSending) return;
+
+                const ctx = buildSectionContextObject(dateKey, regionId);
+                const snippet = pinnedSelection || "";
+                const reqId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+                state.activeDrawer.pinnedSelection = "";
+                state.activeDrawer.isSending = true;
+                state.activeDrawer.activeRequestId = reqId;
+                state.activeDrawer.streamingText = "";
+
+                if (!hasNative) {
+                    const key = `${dateKey}__${regionId}`;
+                    if (!state.browserThreads[key]) state.browserThreads[key] = [];
+                    state.browserThreads[key].push({ role: "user", content: promptText.trim(), selectedSnippet: snippet || null, timestamp: new Date().toISOString() });
+                    state.browserThreads[key].push({ role: "assistant", content: "Preview mode in browser. Install Alvor on your Daylight DC-1 and add your Gemini, Claude, or OpenAI key in ⚙ Settings for live streaming.", timestamp: new Date().toISOString() });
+                    state.activeDrawer.isSending = false;
+                    refreshDrawerInspector();
+                    renderDrawerMessages();
+                    return;
+                }
+
+                refreshDrawerInspector();
+                window.AlvorNative.sendDiscussMessage(reqId, dateKey, regionId, JSON.stringify(ctx), snippet, promptText.trim());
+                setTimeout(() => renderDrawerMessages(), 40);
+            }
+
+            /* ---------------------------------------------------------------------
+               7. PUBLIC `window.app` CONTROLLER
+               --------------------------------------------------------------------- */
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById("statusToast");
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove("hidden");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
+            }
+
+            window.app = {
+                setDisplayMode(m) {
+                    state.displayMode = m;
+                    localStorage.setItem(DISPLAY_MODE_KEY, m);
+                    applyDisplayModeUI();
+                },
+
+                switchDate(dk) {
+                    if (!state.foliosByDate[dk]) return;
+                    state.currentDateKey = dk;
+                    renderFolio();
+                    window.scrollTo({ top: 0, behavior: "instant" });
+                },
+
+                dismissWelcomeBanner() {
+                    localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+                    document.getElementById("gentleWelcomeBanner")?.classList.add("hidden");
+                },
+
+                cycleSamplePlate() {
+                    const folio = state.foliosByDate[state.currentDateKey];
+                    const plateSec = (folio?.sections || []).find(s => s.kind === "plate");
+                    if (!plateSec) return;
+                    state.plateCycleIdx = (state.plateCycleIdx + 1) % BUNDLED_PLATES_CYCLE.length;
+                    const next = BUNDLED_PLATES_CYCLE[state.plateCycleIdx];
+                    plateSec.title = next.title;
+                    plateSec.subtitle = next.subtitle;
+                    plateSec.imageUrl = next.imageUrl;
+                    plateSec.overview = next.overview;
+                    renderFolio();
+                },
+
+                toggleCardDetail(dateKey, regionId) {
+                    const domKey = `${dateKey}__${regionId}`;
+                    const next = !state.expandedCards[domKey];
+                    state.expandedCards[domKey] = next;
+                    const panel = document.getElementById(`card-detail-${domKey}`);
+                    const chev = document.getElementById(`card-chevron-${domKey}`);
+                    const lbl = document.getElementById(`card-toggle-lbl-${domKey}`);
+                    if (panel) panel.classList.toggle("hidden", !next);
+                    if (chev) chev.textContent = next ? "▴" : "▾";
+                    if (lbl) lbl.textContent = next ? "Fold details" : (lbl.getAttribute("data-closed-label") || "Read more");
+                },
+
+                /* --- 4-Step Tailoring Wizard --- */
+                openOnboardingWizard() {
+                    Adapter.refreshRuntimeStatus();
+                    state.wizard.step = 1;
+                    state.wizard.draft = structuredClone(state.profile);
+                    state.wizard.tempProvider = state.runtimeInfo.provider || "gemini";
+                    state.wizard.tempApiKey = "";
+                    state.wizard.tempWebSearch = Boolean(state.runtimeInfo.allowWebSearch);
+                    renderWizardStep();
+                    const modal = document.getElementById("onboardingModalBackdrop");
+                    modal.classList.remove("hidden");
+                    modal.classList.add("flex");
+                },
+
+                closeOnboardingWizard() {
+                    state.wizard.tempApiKey = "";
+                    const modal = document.getElementById("onboardingModalBackdrop");
+                    modal.classList.add("hidden");
+                    modal.classList.remove("flex");
+                },
+
+                rerenderWizard() {
+                    renderWizardStep();
+                },
+
+                selectWizardArtPreset(presetId) {
+                    const card = ART_STYLE_CARDS.find(c => c.id === presetId);
+                    state.wizard.draft.artStylePreset = presetId;
+                    if (card) state.wizard.draft.artPrompt = card.defaultPrompt;
+                    renderWizardStep();
+                },
+
+                updateWizardField(field, value) {
+                    if (state.wizard.draft) state.wizard.draft[field] = value;
+                },
+
+                toggleWizardArrayField(field, item) {
+                    const arr = [...(state.wizard.draft[field] || [])];
+                    const idx = arr.indexOf(item);
+                    if (idx >= 0) arr.splice(idx, 1);
+                    else arr.push(item);
+                    state.wizard.draft[field] = arr;
+                    renderWizardStep();
+                },
+
+                enableWizardWebSearch() {
+                    state.wizard.tempWebSearch = true;
+                    if (hasNative && window.AlvorNative.setAllowWebSearch) {
+                        window.AlvorNative.setAllowWebSearch(true);
+                        state.runtimeInfo.allowWebSearch = true;
+                    }
+                    renderWizardStep();
+                    showToast("Live Web Search enabled");
+                },
+
+                selectWizardProvider(prov) {
+                    state.wizard.tempProvider = prov;
+                    renderWizardStep();
+                },
+
+                updateWizardTempKey(val) {
+                    state.wizard.tempApiKey = val;
+                    const trimmed = (val || "").trim();
+                    if (trimmed.startsWith("sk-ant-") && state.wizard.tempProvider !== "anthropic") {
+                        state.wizard.tempProvider = "anthropic";
+                    } else if (trimmed.startsWith("sk-or-") && state.wizard.tempProvider !== "openrouter") {
+                        state.wizard.tempProvider = "openrouter";
+                    } else if (trimmed.startsWith("AIza") && state.wizard.tempProvider !== "gemini") {
+                        state.wizard.tempProvider = "gemini";
+                    } else if (trimmed.startsWith("sk-") && !trimmed.startsWith("sk-ant-") && !trimmed.startsWith("sk-or-") && state.wizard.tempProvider === "gemini") {
+                        state.wizard.tempProvider = "openai";
+                    }
+                },
+
+                handleBookshelfPhotoSelected(event) {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+
+                    if (state.wizard.tempApiKey.trim() && hasNative) {
+                        if (window.AlvorNative.saveProviderAndKeyOneWay) {
+                            window.AlvorNative.saveProviderAndKeyOneWay(state.wizard.tempProvider || "gemini", state.wizard.tempApiKey.trim());
+                        } else {
+                            window.AlvorNative.saveApiKeyOneWay(state.wizard.tempApiKey.trim());
+                        }
+                        state.wizard.tempApiKey = "";
+                        Adapter.refreshRuntimeStatus();
+                    }
+
+                    if (!hasNative) {
+                        showToast("Bookshelf photo scanner runs inside the Android APK");
+                        return;
+                    }
+                    if (!state.runtimeInfo.hasApiKey) {
+                        showToast("Add your Gemini, Claude, or OpenAI key in ⚙ Settings first to scan book spines");
+                        return;
+                    }
+
+                    state.wizard.scanningShelf = true;
+                    const statusEl = document.getElementById("shelfScanStatus");
+                    if (statusEl) statusEl.textContent = "Optimizing photo & reading book spines...";
+
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        const img = new Image();
+                        img.onload = function () {
+                            const maxDim = 1280;
+                            let w = img.width, h = img.height;
+                            if (Math.max(w, h) > maxDim) {
+                                const r = maxDim / Math.max(w, h);
+                                w = Math.round(w * r);
+                                h = Math.round(h * r);
+                            }
+                            const canvas = document.createElement("canvas");
+                            canvas.width = w;
+                            canvas.height = h;
+                            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                            const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+                            window.AlvorNative.scanBookshelfPhoto(`shelf-${Date.now()}`, dataUrl, "image/jpeg");
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                wizardPrev() {
+                    if (state.wizard.step > 1) {
+                        state.wizard.step--;
+                        renderWizardStep();
+                    }
+                },
+
+                wizardNext() {
+                    if (state.wizard.step < 4) {
+                        state.wizard.step++;
+                        renderWizardStep();
+                    } else {
+                        this.saveWizardProfile(true);
+                    }
+                },
+
+                saveWizardProfile(andComposeNow) {
+                    const draft = { ...state.wizard.draft, isConfigured: true };
+                    if (hasNative) {
+                        if (window.AlvorNative.saveProviderAndKeyOneWay) {
+                            window.AlvorNative.saveProviderAndKeyOneWay(state.wizard.tempProvider || "gemini", state.wizard.tempApiKey.trim());
+                        } else if (state.wizard.tempApiKey.trim()) {
+                            window.AlvorNative.saveApiKeyOneWay(state.wizard.tempApiKey.trim());
+                        }
+                        state.wizard.tempApiKey = "";
+                        state.profile = JSON.parse(window.AlvorNative.saveUserProfileJson(JSON.stringify(draft)));
+                        Adapter.refreshRuntimeStatus();
+                    } else {
+                        state.profile = draft;
+                        localStorage.setItem(BROWSER_STATE_KEY, JSON.stringify({ profile: state.profile, charter: state.charter, foliosByDate: state.foliosByDate }));
+                    }
+
+                    localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+                    this.closeOnboardingWizard();
+                    renderFolio();
+
+                    if (andComposeNow) {
+                        if (!hasNative) {
+                            showToast("Profile saved! Install APK on Daylight DC-1 to compose live editions.");
+                            return;
+                        }
+                        if (!state.runtimeInfo.hasApiKey) {
+                            showToast("Profile saved! Add your Gemini, Claude, or OpenAI key in ⚙ Settings to compose your edition.");
+                            this.openSettings();
+                            return;
+                        }
+                        const todayIso = new Date().toISOString().slice(0, 10);
+                        this.openTasteDrawer();
+                        document.getElementById("targetSynthesisDateInput").value = todayIso;
+                        this.generateNewFolioWithGemini();
+                    } else {
+                        showToast("Morning profile saved");
+                    }
+                },
+
+                /* --- Votes + 1-Sentence Why & Margin Notes --- */
+                castVote(dateKey, regionId, direction) {
+                    const folio = state.foliosByDate[dateKey];
+                    const existing = folio?.userState?.feedbackVotes?.[regionId];
+                    const nextVote = existing && existing.vote === direction ? "neutral" : direction;
+                    const reason = existing?.reasonNote || "";
+                    const tags = existing?.tags || [];
+
+                    if (folio) {
+                        if (!folio.userState) folio.userState = { marginNotes: {}, feedbackVotes: {}, editionNotes: [] };
+                        if (nextVote === "neutral") delete folio.userState.feedbackVotes[regionId];
+                        else folio.userState.feedbackVotes[regionId] = { vote: nextVote, reasonNote: reason, tags };
+                    }
+                    if (hasNative) {
+                        window.AlvorNative.recordFeedback(dateKey, regionId, nextVote, JSON.stringify(tags), reason);
+                        Adapter.reloadDate(dateKey);
+                    }
+                    renderFolio();
+                    if (nextVote !== "neutral") {
+                        setTimeout(() => {
+                            const wrap = document.getElementById(`vote-why-wrap-${dateKey}__${regionId}`);
+                            wrap?.querySelector("input")?.focus();
+                        }, 30);
+                    }
+                },
+
+                onVoteReasonInput(dateKey, regionId, reasonVal) {
+                    const domKey = `${dateKey}__${regionId}`;
+                    const ind = document.getElementById(`vote-why-saved-${domKey}`);
+                    if (ind) ind.textContent = "Saving...";
+
+                    clearTimeout(state.whySaveTimers[domKey]);
+                    state.whySaveTimers[domKey] = setTimeout(() => {
+                        const folio = state.foliosByDate[dateKey];
+                        const existing = folio?.userState?.feedbackVotes?.[regionId];
+                        if (!existing) return;
+                        existing.reasonNote = reasonVal;
+                        if (hasNative) {
+                            window.AlvorNative.recordFeedback(
+                                dateKey,
+                                regionId,
+                                existing.vote,
+                                JSON.stringify(existing.tags || []),
+                                reasonVal
+                            );
+                        }
+                        if (ind) ind.textContent = "Saved ✓";
+                    }, 300);
+                },
+
+                toggleMarginBox(domKey) {
+                    const box = document.getElementById(`margin-wrap-${domKey}`);
+                    if (!box) return;
+                    box.classList.toggle("hidden");
+                    if (!box.classList.contains("hidden")) box.querySelector("textarea")?.focus();
+                },
+
+                onMarginInput(dateKey, regionId, val) {
+                    const domKey = `${dateKey}__${regionId}`;
+                    const ind = document.getElementById(`margin-saved-ind-${domKey}`);
+                    if (ind) ind.textContent = "Saving...";
+                    clearTimeout(state.marginSaveTimers[domKey]);
+                    state.marginSaveTimers[domKey] = setTimeout(() => {
+                        const folio = state.foliosByDate[dateKey];
+                        if (folio) {
+                            if (val.trim()) folio.userState.marginNotes[regionId] = val;
+                            else delete folio.userState.marginNotes[regionId];
+                        }
+                        if (hasNative) window.AlvorNative.saveMarginNote(dateKey, regionId, val);
+                        if (ind) ind.textContent = val.trim() ? "Saved" : "Cleared";
+                        if (state.activeDrawer.isOpen && state.activeDrawer.regionId === regionId) refreshDrawerInspector();
+                        updateStatusBadges();
+                    }, 250);
+                },
+
+                /* --- Whole-Newsletter Feedback -> Living Editorial Charter --- */
+                submitWholeNewsletterFeedback(e) {
+                    e.preventDefault();
+                    const input = document.getElementById("editionFeedbackInput");
+                    const val = input.value.trim();
+                    if (!val) return;
+                    input.value = "";
+
+                    const btn = document.getElementById("editionFeedbackBtn");
+                    const ack = document.getElementById("editionFeedbackAck");
+                    btn.disabled = true;
+                    ack.classList.remove("hidden");
+                    ack.textContent = "Updating your Editorial Charter for future editions...";
+
+                    if (hasNative) {
+                        window.AlvorNative.submitEditionFeedback(`ed-${Date.now()}`, state.currentDateKey, val);
+                    } else {
+                        state.charter.structuralRules = [...(state.charter.structuralRules || []), val];
+                        btn.disabled = false;
+                        ack.textContent = "✓ Saved to Editorial Charter (preview mode).";
+                    }
+                },
+
+                removeCharterRule(kind, idx) {
+                    const arr = [...(state.charter[kind] || [])];
+                    arr.splice(idx, 1);
+                    state.charter[kind] = arr;
+                    if (hasNative) {
+                        state.charter = JSON.parse(window.AlvorNative.saveEditorialCharterJson(JSON.stringify(state.charter)));
+                    }
+                    this.openTasteDrawer();
+                },
+
+                /* --- Settings, Drawers & Modals --- */
+                openSettings() {
+                    if (hasNative) window.AlvorNative.openNativeSettings();
+                    else showToast("Native Settings dialog is active inside the Android APK");
+                },
+
+                refreshNativeStatus() {
+                    updateStatusBadges();
+                },
+
+                async reloadFromNative() {
+                    await Adapter.init();
+                    renderFolio();
+                },
+
+                handleBackNavigation() {
+                    const modals = [
+                        ["plateLightboxBackdrop", () => this.closePlateLightbox()],
+                        ["onboardingModalBackdrop", () => this.closeOnboardingWizard()],
+                        ["archiveModalBackdrop", () => this.closeArchiveModal()],
+                        ["tasteDrawerBackdrop", () => this.closeTasteDrawer()],
+                        ["discussDrawerBackdrop", () => this.closeDiscussDrawer()]
+                    ];
+                    for (const [id, closer] of modals) {
+                        const el = document.getElementById(id);
+                        if (el && !el.classList.contains("hidden")) {
+                            closer();
+                            return true;
+                        }
+                    }
+                    return false;
+                },
+
+                openDiscussDrawer(dateKey, regionId, quote = "") {
+                    state.activeDrawer.isOpen = true;
+                    state.activeDrawer.dateKey = dateKey;
+                    state.activeDrawer.regionId = regionId;
+                    state.activeDrawer.pinnedSelection = quote || "";
+                    refreshDrawerInspector();
+                    renderDrawerMessages();
+                    const bd = document.getElementById("discussDrawerBackdrop");
+                    bd.classList.remove("hidden");
+                    bd.classList.add("flex");
+                    setTimeout(() => document.getElementById("discussInputBox")?.focus(), 20);
+                },
+
+                closeDiscussDrawer() {
+                    state.activeDrawer.isOpen = false;
+                    const bd = document.getElementById("discussDrawerBackdrop");
+                    bd.classList.add("hidden");
+                    bd.classList.remove("flex");
+                },
+
+                toggleContextInspector() {
+                    state.activeDrawer.inspectorOpen = !state.activeDrawer.inspectorOpen;
+                    document.getElementById("contextPayloadInspectorBox").classList.toggle("hidden", !state.activeDrawer.inspectorOpen);
+                    document.getElementById("contextInspectorToggleLabel").textContent = state.activeDrawer.inspectorOpen ? "▾ Hide bound context" : "▸ View bound context";
+                },
+
+                clearPinnedSelection() {
+                    state.activeDrawer.pinnedSelection = "";
+                    refreshDrawerInspector();
+                },
+
+                fireStarterPrompt(idx) {
+                    const { dateKey, regionId } = state.activeDrawer;
+                    const sec = (state.foliosByDate[dateKey]?.sections || []).find(s => s.sectionId === regionId);
+                    const prompt = sec?.starterPrompts?.[idx];
+                    if (prompt) executeDrawerTurn(prompt);
+                },
+
+                sendDiscussMessage(e) {
+                    e.preventDefault();
+                    const input = document.getElementById("discussInputBox");
+                    const val = input.value.trim();
+                    if (!val || state.activeDrawer.isSending) return;
+                    input.value = "";
+                    executeDrawerTurn(val);
+                },
+
+                clearCurrentRegionThread() {
+                    const { dateKey, regionId } = state.activeDrawer;
+                    if (hasNative) window.AlvorNative.discardThread(dateKey, regionId);
+                    else delete state.browserThreads[`${dateKey}__${regionId}`];
+                    renderDrawerMessages();
+                    renderFolio();
+                    showToast("Thread cleared");
+                },
+
+                distillCurrentDrawerToBeyondThePage() {
+                    const { dateKey, regionId } = state.activeDrawer;
+                    const btn = document.getElementById("distillSingleThreadBtn");
+                    btn.disabled = true;
+                    btn.textContent = "Distilling...";
+                    setTimeout(() => {
+                        try {
+                            if (hasNative) {
+                                const res = window.AlvorNative.distillThreadToLedger(dateKey, regionId);
+                                Adapter.reloadDate(dateKey);
+                                if (res && res !== "{}") {
+                                    this.closeDiscussDrawer();
+                                    renderFolio();
+                                    showToast("Saved to Beyond the Page");
+                                    document.getElementById("beyondThePageSection")?.scrollIntoView({ behavior: "instant" });
+                                }
+                            }
+                        } finally {
+                            btn.textContent = "✦ Distill to Ledger";
+                            btn.disabled = false;
+                        }
+                    }, 30);
+                },
+
+                compileAllActiveColloquiesForCurrentDay() {
+                    const dateKey = state.currentDateKey;
+                    const folio = state.foliosByDate[dateKey];
+                    if (!folio) return;
+                    const activeIds = (folio.sections || []).map(s => s.sectionId).filter(rid => Adapter.loadThread(dateKey, rid).length > 0);
+                    if (activeIds.length === 0) {
+                        showToast("No active threads to distill yet");
+                        return;
+                    }
+                    const btn = document.getElementById("compileDayBtn");
+                    btn.disabled = true;
+                    btn.textContent = `Distilling (${activeIds.length})...`;
+                    setTimeout(() => {
+                        try {
+                            if (hasNative) {
+                                for (const rid of activeIds) window.AlvorNative.distillThreadToLedger(dateKey, rid);
+                                Adapter.reloadDate(dateKey);
+                                renderFolio();
+                                showToast(`Distilled ${activeIds.length} thread(s)`);
+                            }
+                        } finally {
+                            btn.disabled = false;
+                            btn.textContent = "✦ Distill today's threads";
+                        }
+                    }, 30);
+                },
+
+                toggleBtpAccordion(ledgerId) {
+                    const body = document.getElementById(`btp-body-${ledgerId}`);
+                    const chev = document.getElementById(`btp-chevron-${ledgerId}`);
+                    if (!body) return;
+                    const hidden = body.classList.contains("hidden");
+                    body.classList.toggle("hidden", !hidden);
+                    if (chev) chev.textContent = hidden ? "▴ Fold" : "▾ Read";
+                },
+
+                removeBtpEntry(dateKey, ledgerId) {
+                    if (hasNative) {
+                        window.AlvorNative.deleteLedgerEntry(dateKey, ledgerId);
+                        Adapter.reloadDate(dateKey);
+                    }
+                    renderBeyondThePageSection();
+                    updateStatusBadges();
+                },
+
+                openPlateLightbox(regionId) {
+                    const folio = state.foliosByDate[state.currentDateKey];
+                    const sec = (folio?.sections || []).find(s => s.sectionId === regionId || s.kind === "plate");
+                    if (!sec || !sec.imageUrl) return;
+
+                    state.lightboxZoomed = false;
+                    const img = document.getElementById("lightboxHighResImg");
+                    document.getElementById("lightboxTitle").textContent = sec.title;
+                    document.getElementById("lightboxArtistMeta").textContent = sec.subtitle || "";
+                    document.getElementById("lightboxCaptionBar").textContent = sec.overview || "";
+                    document.getElementById("lightboxZoomBtn").textContent = "1:1 Loupe";
+                    img.className = "plate-img-render max-h-[76vh] w-auto object-contain";
+                    img.src = sec.imageUrl;
+
+                    const m = document.getElementById("plateLightboxBackdrop");
+                    m.classList.remove("hidden");
+                    m.classList.add("flex");
+                },
+
+                toggleLightboxZoom() {
+                    state.lightboxZoomed = !state.lightboxZoomed;
+                    const img = document.getElementById("lightboxHighResImg");
+                    const btn = document.getElementById("lightboxZoomBtn");
+                    if (state.lightboxZoomed) {
+                        img.className = "plate-img-render max-w-none w-[1686px] h-auto";
+                        btn.textContent = "Fit screen";
+                    } else {
+                        img.className = "plate-img-render max-h-[76vh] w-auto object-contain";
+                        btn.textContent = "1:1 Loupe";
+                    }
+                },
+
+                closePlateLightbox() {
+                    const m = document.getElementById("plateLightboxBackdrop");
+                    m.classList.add("hidden");
+                    m.classList.remove("flex");
+                },
+
+                openTasteDrawer() {
+                    Adapter.refreshRuntimeStatus();
+                    const todayIso = new Date().toISOString().slice(0, 10);
+                    const dateInput = document.getElementById("targetSynthesisDateInput");
+                    if (dateInput && !dateInput.value) dateInput.value = todayIso;
+
+                    // Render Editorial Charter
+                    document.getElementById("charterSubheadModeBadge").textContent = `Under date: ${state.charter.mastheadSubheadMode || "summary"}`;
+                    const structRules = state.charter.structuralRules || [];
+                    const selRules = state.charter.selectionRules || [];
+                    const rulesEl = document.getElementById("charterRulesList");
+                    if (structRules.length === 0 && selRules.length === 0) {
+                        rulesEl.innerHTML = `<div class="text-[var(--ink-muted)]">No custom charter overrides yet. Leave a note in “Note to the Editor” at the bottom of any edition to add rules.</div>`;
+                    } else {
+                        rulesEl.innerHTML = [
+                            ...structRules.map((r, i) => `
+                                <div class="flex items-start justify-between gap-2 p-2 rounded-lg bg-[var(--bg-canvas)] border border-[var(--rule-hairline)]">
+                                    <span>• ${escapeHtml(r)}</span>
+                                    <button type="button" onclick="window.app.removeCharterRule('structuralRules', ${i})" class="font-mono-code text-[10px] text-[var(--ink-muted)] cursor-pointer">✕</button>
+                                </div>
+                            `),
+                            ...selRules.map((r, i) => `
+                                <div class="flex items-start justify-between gap-2 p-2 rounded-lg bg-[var(--bg-canvas)] border border-[var(--rule-hairline)]">
+                                    <span>• ${escapeHtml(r)}</span>
+                                    <button type="button" onclick="window.app.removeCharterRule('selectionRules', ${i})" class="font-mono-code text-[10px] text-[var(--ink-muted)] cursor-pointer">✕</button>
+                                </div>
+                            `)
+                        ].join("");
+                    }
+
+                    // Render Vote Rationales
+                    let votes = [];
+                    if (hasNative && window.AlvorNative.getRecentVoteRationalesJson) {
+                        try { votes = JSON.parse(window.AlvorNative.getRecentVoteRationalesJson() || "[]"); } catch (_) { }
+                    }
+                    const up = votes.filter(v => v.vote === "up").length;
+                    const down = votes.filter(v => v.vote === "down").length;
+                    document.getElementById("voteSummaryCounter").textContent = `${up} 👍 · ${down} 👎`;
+
+                    const listEl = document.getElementById("recordedVotesList");
+                    listEl.innerHTML = votes.length === 0
+                        ? `<div class="text-[var(--ink-muted)]">Tap 👍 or 👎 inside any expanded section and write a sentence on why to guide future editions.</div>`
+                        : votes.map(v => `
+                            <div class="p-3 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-medium">${v.vote === "up" ? "👍" : "👎"} ${escapeHtml(v.sectionTitle)}</span>
+                                    <span class="font-mono-code text-[10px] text-[var(--ink-muted)] shrink-0">${escapeHtml(v.dateKey)}</span>
+                                </div>
+                                ${v.reasonNote ? `<div class="font-serif-ed italic text-[13.5px] text-[var(--ink-secondary)]">“${escapeHtml(v.reasonNote)}”</div>` : ""}
+                            </div>
+                        `).join("");
+
+                    const bd = document.getElementById("tasteDrawerBackdrop");
+                    bd.classList.remove("hidden");
+                    bd.classList.add("flex");
+                },
+
+                closeTasteDrawer() {
+                    const bd = document.getElementById("tasteDrawerBackdrop");
+                    bd.classList.add("hidden");
+                    bd.classList.remove("flex");
+                },
+
+                generateNewFolioWithGemini() {
+                    if (!hasNative) {
+                        showToast("Live edition synthesis runs inside the Android APK");
+                        return;
+                    }
+                    const targetDate = document.getElementById("targetSynthesisDateInput")?.value || new Date().toISOString().slice(0, 10);
+                    const directive = document.getElementById("customSynthesisDirective")?.value?.trim() || "";
+                    const btn = document.getElementById("generateNewFolioBtn");
+                    const msg = document.getElementById("synthesisProgressMsg");
+                    btn.disabled = true;
+                    msg.classList.remove("hidden");
+                    msg.textContent = "Preparing your Alvor edition...";
+                    window.AlvorNative.generateDailyFolio(targetDate, true, directive);
+                },
+
+                openArchiveModal() {
+                    this.renderArchiveResults();
+                    const m = document.getElementById("archiveModalBackdrop");
+                    m.classList.remove("hidden");
+                    m.classList.add("flex");
+                    setTimeout(() => document.getElementById("archiveSearchInput")?.focus(), 20);
+                },
+
+                closeArchiveModal() {
+                    const m = document.getElementById("archiveModalBackdrop");
+                    m.classList.add("hidden");
+                    m.classList.remove("flex");
+                },
+
+                renderArchiveResults() {
+                    const q = (document.getElementById("archiveSearchInput")?.value || "").toLowerCase().trim();
+                    const container = document.getElementById("archiveResultsContainer");
+                    const keys = Object.keys(state.foliosByDate).sort((a, b) => b.localeCompare(a));
+
+                    const blocks = [];
+                    for (const dk of keys) {
+                        const f = state.foliosByDate[dk];
+                        const btpMatches = (f.beyondThePage || []).filter(b =>
+                            !q || (b.coreThesis || "").toLowerCase().includes(q) || (b.distilledInsight || "").toLowerCase().includes(q)
+                        );
+                        const secMatches = (f.sections || []).filter(s => {
+                            const note = f.userState?.marginNotes?.[s.sectionId] || "";
+                            if (!q) return Boolean(note);
+                            const hay = `${s.title} ${s.overview} ${(s.detailParagraphs || []).join(" ")} ${note}`.toLowerCase();
+                            return hay.includes(q);
+                        });
+
+                        if (!q || btpMatches.length > 0 || secMatches.length > 0) {
+                            blocks.push(`
+                                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-2.5">
+                                    <div class="flex items-center justify-between pb-2 border-b border-[var(--rule-hairline)]">
+                                        <span class="font-serif-ed text-[17px] text-[var(--ink-primary)]">${escapeHtml(f.displayDate)}</span>
+                                        <button type="button" onclick="window.app.closeArchiveModal(); window.app.switchDate('${dk}');" class="px-3 py-1 rounded-full border border-[var(--rule-strong)] text-xs cursor-pointer">Open →</button>
+                                    </div>
+                                    ${btpMatches.map(b => `
+                                        <div class="pl-3 border-l border-[var(--rule-strong)] text-xs">
+                                            <div class="font-medium text-[var(--ink-primary)]">${escapeHtml(b.coreThesis)}</div>
+                                        </div>
+                                    `).join("")}
+                                    ${secMatches.map(s => {
+                                const note = f.userState?.marginNotes?.[s.sectionId] || "";
+                                return `
+                                            <div class="pl-3 border-l border-[var(--rule-hairline)] text-xs space-y-0.5">
+                                                <div class="text-[var(--ink-primary)]">${escapeHtml(s.title)}</div>
+                                                ${note ? `<div class="font-serif-ed italic text-[var(--ink-secondary)]">“${escapeHtml(note)}”</div>` : ""}
+                                            </div>
+                                        `;
+                            }).join("")}
+                                </div>
+                            `);
+                        }
+                    }
+
+                    container.innerHTML = blocks.length
+                        ? blocks.join("")
+                        : `<div class="text-xs text-[var(--ink-muted)] p-6 text-center">No matches found.</div>`;
+                }
+            };
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") window.app.handleBackNavigation();
+            });
+
+            Adapter.init().then(() => renderFolio());
+        })();
+    </script>
+</body>
+
+</html>

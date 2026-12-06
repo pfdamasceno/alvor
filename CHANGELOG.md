@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
+
+## [0.2.1] — 2026-12-06
+### Added
+- **Permanent Release Signing Pipeline:** Configured `signingConfigs.release` in `app/build.gradle.kts` (`versionCode = 3`, `versionName = "0.2.1"`) reading environment variables or an untracked `keystore.properties` file outside the repository so every official APK release shares one consistent cryptographic signature for seamless in-place Android upgrades.
+- **Automated GitHub Releases CI (`.github/workflows/release.yml`):** Pushing any `v*` tag automatically compiles `assembleRelease`, runs the binary zero-secret audit, and attaches `alvor-<tag>.apk` to a GitHub Release.
+- **`CHANGELOG.md`:** Added structured version history for release tracking.
+
+### Changed
+- **Strictly Non-Destructive Room Upgrades:** Removed `.fallbackToDestructiveMigration()` from `AlvorDatabase.kt` in favor of explicit `Migration` / `AutoMigration` enforcement with exported Room schemas (`app/schemas/`), ensuring future SQLite schema additions never reset user margin notes, `👍/👎` rationales, or chat threads.
+
+---
+
+## [0.2.0] — 2026-12-06
+### Added
+- **Multi-Provider BYOK Support (`AiService.kt`):** Added full support for **Anthropic Claude** (`claude-sonnet-5-5`, `claude-opus-5-5`, `claude-fable-5-2`, `claude-haiku-5-5`), **OpenAI** (`gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna`), and **OpenRouter / Custom OpenAI-Compatible** endpoints alongside **Google Gemini** (`gemini-3.8-flash`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-3.5-flash-lite`).
+- **Per-Provider Encrypted Keystore Vault:** Each provider stores its own AES-256-GCM encrypted API key on-device so users can switch providers in `⚙ Settings` without re-entering keys.
+- **Automatic Key Prefix Detection:** Pasting `AIza...`, `sk-ant-...`, `sk-or-...`, or `sk-...` during onboarding automatically selects the matching provider.
+- **Live Device Date on Sample Edition:** The welcome Sample edition now displays today's live calendar date in the masthead.
+
+---
+
+## [0.1.0] — 2026-12-05
+### Added
+- Initial MIT open-source release of **Alvor** for the **Daylight Computer (DC-1)** and Android 10+ devices.
+- Neutral offline welcome edition + anytime 4-step tailoring wizard (Morning Art, Reading Streams, Personal Bookshelf with spine photo recognition, and 5-Minute Body & Mind practice).
+- **Living Editorial Charter** ("Note to the Editor") and `👍/👎` votes with 1-sentence *"Why"* rationales stored locally in SQLite.
+- Explicit **Live Web Search** permission toggle (OFF by default) and portable `.zip` archive export/import (excluding API keys).

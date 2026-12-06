@@ -1,0 +1,108 @@
+{
+  "dateKey": "welcome",
+  "displayDate": "First Light — Sample Edition",
+  "editionLabel": "Alvor · Welcome Edition",
+  "shortTabLabel": "Sample",
+  "isWelcomeSample": true,
+  "mastheadSubhead": {
+    "visible": true,
+    "mode": "quote",
+    "text": "“How we spend our days is, of course, how we spend our lives.”",
+    "attribution": "Annie Dillard, The Writing Life"
+  },
+  "sections": [
+    {
+      "sectionId": "plate-main",
+      "kind": "plate",
+      "eyebrow": "I · Morning Visual",
+      "badge": "Museum Ink Screen",
+      "title": "Pine Trees (Shōrin-zu byōbu)",
+      "subtitle": "Hasegawa Tōhaku · c. 1595 · Ink on paper",
+      "overview": "Emerging quietly from unpainted paper mist, Tōhaku renders an entire coastal pine grove using nothing but gradations of carbon sumi ink and empty space.",
+      "imageUrl": "https://appassets.androidplatform.net/assets/plates/tohaku-pines-1595.jpg",
+      "dropdownLabel": "Curatorial note & 1:1 loupe",
+      "detailParagraphs": [
+        "Painted during Japan's Momoyama period on six-panel folding screens, Pine Trees is celebrated for ma—the active presence of negative space. Up close, individual pine needles are rapid, rough brush strokes; from two paces back, damp morning air seems to drift between the trunks.",
+        "In Alvor, this opening visual slot is completely yours: you can wake up to classical museum engravings, botanical plates, minimalist geometric forms, architectural sketches, or bespoke comic/line-art generated from your own prompt."
+      ],
+      "starterPrompts": [
+        "How does Hasegawa Tōhaku create depth using ink dilution rather than linear perspective?",
+        "Compare the role of blank paper ('ma') in Japanese ink painting with minimalist design."
+      ],
+      "topicTags": ["ink-painting", "negative-space", "Hasegawa-Tohaku"]
+    },
+    {
+      "sectionId": "reading-1",
+      "kind": "reading",
+      "eyebrow": "II · Morning Reading",
+      "badge": "Research & Ideas",
+      "title": "Why Quiet Morning Attention Outperforms Continuous Information Feeds",
+      "subtitle": "Cognitive Ergonomics · Sample Brief",
+      "overview": "Bounded, finite morning reading preserves prefrontal working-memory capacity and epistemic curiosity, whereas infinite-scroll feeds fragment attentional dwell time before deep work begins.",
+      "dropdownLabel": "Read full brief & metrics",
+      "metrics": [
+        { "label": "Format", "value": "Finite Edition" },
+        { "label": "Sources", "value": "Papers · News · Books" },
+        { "label": "Feedback", "value": "👍 / 👎 + Why" },
+        { "label": "Layout", "value": "Adapts to You" }
+      ],
+      "detailParagraphs": [
+        "When you tailor Alvor, this section becomes your personal intellectual radar: newly posted preprints from arXiv or PubMed in your exact research specialty, focused news in a field you track, or concise reviews of recently published books.",
+        "Whenever you tap 👍 or 👎 on a piece, you can add a single sentence explaining why—teaching Alvor the subtle difference between work worth your morning attention and surface noise."
+      ],
+      "calloutTitle": "Living Editorial Charter",
+      "calloutBody": "Want bullet points instead of paragraphs, two research papers instead of one, or a quote under the date instead of a summary? Leave a note at the bottom of any edition and Alvor updates your charter for tomorrow.",
+      "starterPrompts": [
+        "How do finite broadsheets change recall compared to continuous algorithmic feeds?",
+        "What kinds of research or reading streams work best in a 10-minute morning ritual?"
+      ],
+      "topicTags": ["attention", "deep-work", "epistemic-design"]
+    },
+    {
+      "sectionId": "bookshelf-main",
+      "kind": "bookshelf",
+      "eyebrow": "III · From the Bookshelf",
+      "badge": "Memory & Synthesis",
+      "title": "Observation Without Preconception",
+      "subtitle": "Santiago Ramón y Cajal · Advice for a Young Investigator (1897)",
+      "overview": "“To observe without thinking is as dangerous as to think without observing. Bend over the preparation quietly until the faint, continuous boundary reveals itself to disciplined attention.”",
+      "quoteAttribution": "Santiago Ramón y Cajal (1897)",
+      "dropdownLabel": "Read synthesis & how bookshelf works",
+      "detailParagraphs": [
+        "Books we love often sit unread on our shelves once finished. During setup (or anytime in Settings), you can type favorite titles or snap a quick photo of your bookshelf—Alvor reads the spines, keeps only the text list on your device, and surfaces passages and conceptual bridges that help their ideas stick."
+      ],
+      "starterPrompts": [
+        "Connect Cajal's observational discipline to modern scientific discovery.",
+        "How does revisiting key ideas across spaced mornings strengthen long-term retention?"
+      ],
+      "topicTags": ["bookshelf", "observation", "spaced-reflection"]
+    },
+    {
+      "sectionId": "practice-main",
+      "kind": "practice",
+      "eyebrow": "IV · Body & Mind (5 Min)",
+      "badge": "Daily Practice",
+      "title": "Thoracic Decompression & Unhurried Breath",
+      "subtitle": "5 Minutes · Mobility & Attention · Zero Equipment",
+      "overview": "Five unhurried minutes before sitting at a desk: mobilize the upper spine, lengthen the exhale, and notice the transition from sleep to clear wakefulness.",
+      "dropdownLabel": "Open 5-minute sequence",
+      "detailBullets": [
+        "Minute 1 — Standing Reach & Side Bend: Interlace fingers overhead, inhale into the lateral ribs for 4 seconds, exhale slowly for 6 seconds on each side.",
+        "Minutes 2–3 — Cat-Cow & Thoracic Opener: Move vertebra by vertebra on hands and knees (or seated), pausing softly at full extension.",
+        "Minute 4 — Deep Squat or Hip Hinge Hold: Let the lower back lengthen and ankles soften while maintaining steady nasal breathing.",
+        "Minute 5 — Stillness: Sit or stand tall for 6 slow breaths, observing the first sensory sounds in the room before naming them."
+      ],
+      "starterPrompts": [
+        "Why does extending the exhale (4s inhale / 6s exhale) shift autonomic vagal tone?",
+        "Suggest a progressive 5-minute morning calisthenics sequence for joint longevity."
+      ],
+      "topicTags": ["mobility", "breathwork", "morning-practice"]
+    }
+  ],
+  "userState": {
+    "marginNotes": {},
+    "feedbackVotes": {},
+    "editionNotes": []
+  },
+  "beyondThePage": []
+}
