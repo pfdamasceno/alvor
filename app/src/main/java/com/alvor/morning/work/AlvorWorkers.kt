@@ -34,8 +34,10 @@ class EveningLedgerWorker(
         val folio = repo.loadFolio(todayKey) ?: return@withContext Result.success()
 
         val eligible = repo.getUndistilledThreadsWithAtLeastTwoTurns(todayKey)
-        for ((regionId, msgs) in eligible) {
+        for ((regionId, _) in eligible) {
             runCatching {
+                val fullThread = repo.getActiveThreadMessages(todayKey, regionId)
+                if (fullThread.size < 2) return@runCatching
                 val sec = folio.sections.firstOrNull { it.sectionId == regionId }
                 val note = repo.getMarginNoteText(todayKey, regionId)
                 val entry = aiService.distillThreadToLedgerEntry(
@@ -44,7 +46,7 @@ class EveningLedgerWorker(
                     sectionTitle = sec?.title ?: regionId,
                     defaultBadge = sec?.eyebrow ?: "Colloquy",
                     marginNote = note,
-                    messages = msgs
+                    messages = fullThread
                 )
                 repo.saveLedgerEntry(todayKey, entry)
             }

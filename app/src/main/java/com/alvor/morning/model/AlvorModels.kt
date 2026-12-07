@@ -111,6 +111,8 @@ data class LedgerEntry(
     val selectedQuote: String? = null,
     val coreThesis: String,
     val distilledInsight: String,
+    val keyPoints: List<String> = emptyList(),
+    val turnCount: Int = 0,
     val linkedMarginNote: String? = null,
     val createdAt: String,
     val messages: List<LedgerMessage> = emptyList()
@@ -134,14 +136,38 @@ data class GroundingSource(
 @Serializable
 data class PortableArchiveDump(
     val exportedAt: String,
-    val appVersion: String = "1.0.0",
+    val appVersion: String = "0.2.2",
     val userProfile: AlvorUserProfile,
     val editorialCharter: EditorialCharter,
     val marginNotes: List<BackupMarginNote> = emptyList(),
     val feedbackEvents: List<BackupFeedbackEvent> = emptyList(),
     val editionFeedback: List<EditionFeedbackItem> = emptyList(),
     val chatMessages: List<BackupChatMessage> = emptyList(),
-    val ledgerEntries: List<BackupLedgerEntry> = emptyList()
+    val ledgerEntries: List<BackupLedgerEntry> = emptyList(),
+    val featureSuggestions: List<FeatureSuggestion> = emptyList()
+)
+
+@Serializable
+data class FeatureSuggestion(
+    val id: String,
+    val title: String,
+    val category: String = "Reading & UI",
+    val details: String = "",
+    val status: String = "Open", // "Open" | "Built"
+    val dateKey: String? = null,
+    val regionId: String? = null,
+    val createdAt: String,
+    val updatedAt: String = createdAt
+)
+
+@Serializable
+data class ApiErrorPayload(
+    val code: Int,
+    val status: String,
+    val model: String,
+    val fallbackModel: String = "gemini-3.5-flash-lite",
+    val isRetryable: Boolean,
+    val message: String
 )
 
 @Serializable

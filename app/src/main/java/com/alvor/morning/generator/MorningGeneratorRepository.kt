@@ -2,10 +2,12 @@ package com.alvor.morning.generator
 
 import android.content.Context
 import android.util.Xml
+import com.alvor.morning.ai.AiProviderException
 import com.alvor.morning.ai.AiService
 import com.alvor.morning.data.AlvorRepository
 import com.alvor.morning.model.AlvorFolio
 import com.alvor.morning.model.AlvorUserProfile
+import com.alvor.morning.model.ApiErrorPayload
 import com.alvor.morning.model.EditorialCharter
 import com.alvor.morning.model.FolioSection
 import com.alvor.morning.model.FolioUserState
@@ -64,6 +66,7 @@ class MorningGeneratorRepository(
         requestedDateKey: String,
         forceRefresh: Boolean,
         customDirective: String = "",
+        modelOverride: String? = null,
         onStatus: (stage: String, message: String, completedFolioJson: String?) -> Unit
     ): AlvorFolio = withContext(Dispatchers.IO) {
         val dateKey = requestedDateKey.takeIf { Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(it) }
@@ -76,8 +79,18 @@ class MorningGeneratorRepository(
             }
         }
 
+        val activeModel = modelOverride?.trim()?.takeIf { it.isNotBlank() } ?: settings.activeModel
         if (!settings.hasApiKey()) {
-            throw IllegalStateException("Please add your ${settings.providerDisplayName()} API key in ⚙ Settings first.")
+            throw AiProviderException(
+                ApiErrorPayload(
+                    code = 401,
+                    status = "MISSING_API_KEY",
+                    model = activeModel,
+                    fallbackModel = settings.fallbackModelForProvider(),
+                    isRetryable = false,
+                    message = "Please add your ${settings.providerDisplayName()} API key in ⚙ Settings first."
+                )
+            )
         }
 
         val profile = repo.loadUserProfile()
@@ -100,7 +113,7 @@ class MorningGeneratorRepository(
         onStatus("artwork", "Preparing today's morning visual (${resolveEffectiveArtMode(profile)})...", null)
         val visualPlate = resolveMorningArtwork(dateKey, profile)
 
-        onStatus("composing", "Composing your Alvor edition with ${settings.providerDisplayName()} (${settings.activeModel})...", null)
+        onStatus("composing", "Composing your Alvor edition with ${settings.providerDisplayName()} ($activeModel)...", null)
         val folio = composeFolioWithAi(
             dateKey = dateKey,
             profile = profile,
@@ -109,7 +122,8 @@ class MorningGeneratorRepository(
             arxivSnippets = arxivItems,
             pubmedSnippets = pubmedItems,
             liveWebNotes = liveWebNotes,
-            customDirective = customDirective
+            customDirective = customDirective,
+            modelOverride = activeModel
         )
 
         val saved = repo.saveFolio(folio)
@@ -377,7 +391,8 @@ class MorningGeneratorRepository(
         arxivSnippets: List<String>,
         pubmedSnippets: List<String>,
         liveWebNotes: String,
-        customDirective: String
+        customDirective: String,
+        modelOverride: String? = null
     ): AlvorFolio {
         val parsedDate = runCatching { LocalDate.parse(dateKey) }.getOrElse { LocalDate.now() }
         val displayDate = parsedDate.format(DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy", Locale.US))
@@ -490,7 +505,8 @@ class MorningGeneratorRepository(
             systemPrompt = "You are the calm, discerning morning editor of Alvor. Output strictly valid JSON matching the schema. Zero fluff, zero sycophancy.",
             userPrompt = prompt,
             geminiResponseSchema = buildFolioResponseSchema(),
-            jsonContractDescription = jsonContractDesc
+            jsonContractDescription = jsonContractDesc,
+            modelOverride = modelOverride
         )
 
         val subObj = root["mastheadSubhead"]?.jsonObject

@@ -4,6 +4,7 @@ import android.content.Context
 import com.alvor.morning.db.AlvorDatabase
 import com.alvor.morning.db.ChatMessageEntity
 import com.alvor.morning.db.EditionFeedbackEntity
+import com.alvor.morning.db.FeatureSuggestionEntity
 import com.alvor.morning.db.FeedbackEventEntity
 import com.alvor.morning.db.LedgerEntryEntity
 import com.alvor.morning.db.MarginNoteEntity
@@ -15,6 +16,7 @@ import com.alvor.morning.model.BackupLedgerEntry
 import com.alvor.morning.model.BackupMarginNote
 import com.alvor.morning.model.EditionFeedbackItem
 import com.alvor.morning.model.EditorialCharter
+import com.alvor.morning.model.FeatureSuggestion
 import com.alvor.morning.model.FolioUserState
 import com.alvor.morning.model.GroundingSource
 import com.alvor.morning.model.LedgerEntry
@@ -66,6 +68,12 @@ class AlvorRepository(private val context: Context) {
 
     val platesCacheDir: File
         get() = File(context.filesDir, "http_cache/plates").apply { mkdirs() }
+
+    val backlogDir: File
+        get() = File(context.filesDir, "backlog").apply { mkdirs() }
+
+    private val featureRequestsFile: File
+        get() = File(backlogDir, "feature_requests.json")
 
     private val profileFile: File
         get() = File(configDir, "user_profile.json")
@@ -192,24 +200,37 @@ class AlvorRepository(private val context: Context) {
             )
         }
 
-        // 4. Beyond the Page Ledger
+        // 4. Beyond the Page Ledger (Strictly deduplicated to 1 distilled entry per regionId!)
         val roomLedger = dao.getLedgerEntriesForDate(dateKey).map { ent ->
             val msgs = runCatching { json.decodeFromString<List<LedgerMessage>>(ent.transcriptJson) }.getOrDefault(emptyList())
             LedgerEntry(
-                ledgerId = ent.ledgerId,
+                ledgerId = "btp-$dateKey-${ent.regionId}",
                 regionId = ent.regionId,
                 originBadge = ent.originBadge,
                 selectedQuote = ent.selectedQuote,
                 coreThesis = ent.coreThesis,
                 distilledInsight = ent.distilledInsight,
+                turnCount = msgs.size,
                 linkedMarginNote = ent.linkedMarginNote,
                 createdAt = ent.createdAt,
-                messages = msgs
+                messages = emptyList() // Keep UI payload lean & summary-only
             )
         }
-        val combinedLedger = linkedMapOf<String, LedgerEntry>()
-        roomLedger.forEach { combinedLedger[it.ledgerId] = it }
-        folio.beyondThePage.forEach { combinedLedger.putIfAbsent(it.ledgerId, it) }
+        val deduplicatedByRegion = linkedMapOf<String, LedgerEntry>()
+        // roomLedger is ordered by createdAt DESC, so first entry per regionId is always the newest distillation
+        for (entry in roomLedger) {
+            deduplicatedByRegion.putIfAbsent(entry.regionId, entry)
+        }
+        for (fileEntry in folio.beyondThePage) {
+            deduplicatedByRegion.putIfAbsent(
+                fileEntry.regionId,
+                fileEntry.copy(
+                    ledgerId = "btp-$dateKey-${fileEntry.regionId}",
+                    turnCount = if (fileEntry.turnCount > 0) fileEntry.turnCount else fileEntry.messages.size,
+                    messages = emptyList()
+                )
+            )
+        }
 
         val synced = folio.copy(
             userState = FolioUserState(
@@ -217,7 +238,7 @@ class AlvorRepository(private val context: Context) {
                 feedbackVotes = votesMap,
                 editionNotes = editionNotes
             ),
-            beyondThePage = combinedLedger.values.toList()
+            beyondThePage = deduplicatedByRegion.values.toList()
         )
 
         if (persistBack) {
@@ -380,10 +401,39 @@ class AlvorRepository(private val context: Context) {
     }
 
     @Synchronized
+    fun hasUndistilledMessages(dateKey: String, regionId: String): Boolean {
+        val active = dao.getActiveThread(dateKey, regionId)
+        if (active.isEmpty()) return false
+        if (dao.getLatestLedgerEntryForRegion(dateKey, regionId) == null) return true
+        return active.any { !it.isDistilled }
+    }
+
+    @Synchronized
+    fun getExistingLedgerEntryForRegion(dateKey: String, regionId: String): LedgerEntry? {
+        val ent = dao.getLatestLedgerEntryForRegion(dateKey, regionId) ?: return null
+        val msgs = runCatching { json.decodeFromString<List<LedgerMessage>>(ent.transcriptJson) }.getOrDefault(emptyList())
+        return LedgerEntry(
+            ledgerId = "btp-$dateKey-$regionId",
+            regionId = ent.regionId,
+            originBadge = ent.originBadge,
+            selectedQuote = ent.selectedQuote,
+            coreThesis = ent.coreThesis,
+            distilledInsight = ent.distilledInsight,
+            turnCount = msgs.size,
+            linkedMarginNote = ent.linkedMarginNote,
+            createdAt = ent.createdAt,
+            messages = emptyList()
+        )
+    }
+
+    @Synchronized
     fun saveLedgerEntry(dateKey: String, entry: LedgerEntry) {
+        val canonicalId = "btp-$dateKey-${entry.regionId}"
+        // Remove any prior entry for (dateKey, regionId) so re-distilling replaces in place rather than duplicating!
+        dao.deleteLedgerEntriesForRegion(dateKey, entry.regionId)
         dao.upsertLedgerEntry(
             LedgerEntryEntity(
-                ledgerId = entry.ledgerId,
+                ledgerId = canonicalId,
                 dateKey = dateKey,
                 regionId = entry.regionId,
                 originBadge = entry.originBadge,
@@ -396,17 +446,37 @@ class AlvorRepository(private val context: Context) {
             )
         )
         dao.markThreadDistilled(dateKey, entry.regionId)
+        val file = File(foliosDir, "$dateKey.json")
+        if (file.exists()) {
+            runCatching {
+                val f = json.decodeFromString<AlvorFolio>(file.readText())
+                val cleaned = f.beyondThePage.filterNot { it.regionId == entry.regionId || it.ledgerId == canonicalId }
+                file.writeText(json.encodeToString(f.copy(beyondThePage = cleaned)))
+            }
+        }
         loadFolio(dateKey)
     }
 
     @Synchronized
     fun deleteLedgerEntry(dateKey: String, ledgerId: String) {
         dao.deleteLedgerEntry(ledgerId)
+        val regionSuffix = ledgerId.removePrefix("btp-$dateKey-")
+        if (regionSuffix.isNotBlank() && regionSuffix != ledgerId) {
+            dao.deleteLedgerEntriesForRegion(dateKey, regionSuffix)
+        }
         val file = File(foliosDir, "$dateKey.json")
         if (file.exists()) {
             runCatching {
                 val f = json.decodeFromString<AlvorFolio>(file.readText())
-                file.writeText(json.encodeToString(f.copy(beyondThePage = f.beyondThePage.filterNot { it.ledgerId == ledgerId })))
+                file.writeText(
+                    json.encodeToString(
+                        f.copy(
+                            beyondThePage = f.beyondThePage.filterNot {
+                                it.ledgerId == ledgerId || (regionSuffix != ledgerId && it.regionId == regionSuffix)
+                            }
+                        )
+                    )
+                )
             }
         }
     }
@@ -445,12 +515,108 @@ class AlvorRepository(private val context: Context) {
         }
     }
 
+    // --- Feature Suggestions Backlog (`filesDir/backlog/feature_requests.json` + Room v2 mirror) ---
+
+    @Synchronized
+    fun listFeatureSuggestions(): List<FeatureSuggestion> {
+        val byId = linkedMapOf<String, FeatureSuggestion>()
+        dao.getAllFeatureSuggestions().forEach { ent ->
+            byId[ent.id] = FeatureSuggestion(
+                id = ent.id,
+                title = ent.title,
+                category = ent.category,
+                details = ent.details,
+                status = ent.status,
+                dateKey = ent.dateKey,
+                regionId = ent.regionId,
+                createdAt = ent.createdAt,
+                updatedAt = ent.updatedAt
+            )
+        }
+        if (featureRequestsFile.exists()) {
+            runCatching {
+                val fileItems = json.decodeFromString<List<FeatureSuggestion>>(featureRequestsFile.readText())
+                for (item in fileItems) {
+                    val prev = byId[item.id]
+                    if (prev == null || item.updatedAt >= prev.updatedAt) {
+                        byId[item.id] = item
+                        dao.upsertFeatureSuggestion(item.toEntity())
+                    }
+                }
+            }
+        }
+        val sorted = byId.values.sortedByDescending { it.createdAt }
+        if (sorted.isNotEmpty() || featureRequestsFile.exists()) {
+            featureRequestsFile.writeText(json.encodeToString(sorted))
+        }
+        return sorted
+    }
+
+    @Synchronized
+    fun listFeatureSuggestionsJson(): String = json.encodeToString(listFeatureSuggestions())
+
+    @Synchronized
+    fun saveFeatureSuggestionFromJson(rawJson: String): String {
+        val nowIso = Instant.now().toString()
+        val parsed = runCatching {
+            json.decodeFromString<FeatureSuggestion>(rawJson)
+        }.getOrElse {
+            val obj = json.parseToJsonElement(rawJson) as? kotlinx.serialization.json.JsonObject
+                ?: throw IllegalArgumentException("Invalid feature suggestion JSON")
+            fun str(k: String): String? = (obj[k] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it != "null" }
+            FeatureSuggestion(
+                id = str("id")?.ifBlank { null } ?: "feat-${System.currentTimeMillis()}",
+                title = str("title")?.trim().orEmpty(),
+                category = str("category")?.trim()?.ifBlank { null } ?: "Reading & UI",
+                details = str("details")?.trim().orEmpty(),
+                status = str("status")?.takeIf { it in setOf("Open", "Built") } ?: "Open",
+                dateKey = str("dateKey")?.ifBlank { null },
+                regionId = str("regionId")?.ifBlank { null },
+                createdAt = str("createdAt")?.ifBlank { null } ?: nowIso,
+                updatedAt = nowIso
+            )
+        }
+
+        val clean = parsed.copy(
+            id = parsed.id.ifBlank { "feat-${System.currentTimeMillis()}" },
+            title = parsed.title.trim(),
+            category = parsed.category.trim().ifBlank { "Reading & UI" },
+            details = parsed.details.trim(),
+            status = if (parsed.status.equals("Built", ignoreCase = true)) "Built" else "Open",
+            dateKey = parsed.dateKey?.takeIf { it.isNotBlank() },
+            regionId = parsed.regionId?.takeIf { it.isNotBlank() },
+            createdAt = parsed.createdAt.ifBlank { nowIso },
+            updatedAt = nowIso
+        )
+
+        dao.upsertFeatureSuggestion(clean.toEntity())
+        val updated = listFeatureSuggestions().toMutableList()
+        val idx = updated.indexOfFirst { it.id == clean.id }
+        if (idx >= 0) updated[idx] = clean else updated.add(0, clean)
+        val ordered = updated.sortedByDescending { it.createdAt }
+        featureRequestsFile.writeText(json.encodeToString(ordered))
+        return json.encodeToString(ordered)
+    }
+
+    private fun FeatureSuggestion.toEntity() = FeatureSuggestionEntity(
+        id = id,
+        title = title,
+        category = category,
+        details = details,
+        status = status,
+        dateKey = dateKey,
+        regionId = regionId,
+        createdAt = createdAt,
+        updatedAt = updatedAt
+    )
+
     // --- Portable ZIP Backup & Restore (Strictly Excludes API Keys!) ---
 
     @Synchronized
     fun exportArchiveToZip(outputStream: OutputStream) {
         ensureWelcomeSeedInstalled()
         listAvailableDates().forEach { loadFolio(it) }
+        val syncedSuggestions = listFeatureSuggestions()
 
         ZipOutputStream(outputStream.buffered()).use { zos ->
             foliosDir.listFiles { f -> f.isFile && f.name.endsWith(".json") }?.forEach { f ->
@@ -483,11 +649,16 @@ class AlvorRepository(private val context: Context) {
                 },
                 ledgerEntries = dao.getAllLedgerEntries().map {
                     BackupLedgerEntry(it.ledgerId, it.dateKey, it.regionId, it.originBadge, it.selectedQuote, it.coreThesis, it.distilledInsight, it.linkedMarginNote, it.createdAt, it.transcriptJson)
-                }
+                },
+                featureSuggestions = syncedSuggestions
             )
 
             zos.putNextEntry(ZipEntry("database/alvor_archive.json"))
             zos.write(json.encodeToString(dump).toByteArray(Charsets.UTF_8))
+            zos.closeEntry()
+
+            zos.putNextEntry(ZipEntry("backlog/feature_requests.json"))
+            zos.write(json.encodeToString(syncedSuggestions).toByteArray(Charsets.UTF_8))
             zos.closeEntry()
         }
     }
@@ -548,9 +719,10 @@ class AlvorRepository(private val context: Context) {
                                     )
                                 }
                                 dump.ledgerEntries.forEach {
+                                    dao.deleteLedgerEntriesForRegion(it.dateKey, it.regionId)
                                     dao.upsertLedgerEntry(
                                         LedgerEntryEntity(
-                                            ledgerId = it.ledgerId,
+                                            ledgerId = "btp-${it.dateKey}-${it.regionId}",
                                             dateKey = it.dateKey,
                                             regionId = it.regionId,
                                             originBadge = it.originBadge,
@@ -563,6 +735,23 @@ class AlvorRepository(private val context: Context) {
                                         )
                                     )
                                 }
+                                dump.featureSuggestions.forEach { feat ->
+                                    dao.upsertFeatureSuggestion(feat.toEntity())
+                                }
+                            }
+                        }
+                        name == "backlog/feature_requests.json" -> {
+                            runCatching {
+                                val imported = json.decodeFromString<List<FeatureSuggestion>>(bytes.toString(Charsets.UTF_8))
+                                val merged = listFeatureSuggestions().associateBy { it.id }.toMutableMap()
+                                for (feat in imported) {
+                                    val prev = merged[feat.id]
+                                    if (prev == null || feat.updatedAt >= prev.updatedAt) {
+                                        merged[feat.id] = feat
+                                        dao.upsertFeatureSuggestion(feat.toEntity())
+                                    }
+                                }
+                                featureRequestsFile.writeText(json.encodeToString(merged.values.sortedByDescending { it.createdAt }))
                             }
                         }
                     }
@@ -571,6 +760,7 @@ class AlvorRepository(private val context: Context) {
                 entry = zis.nextEntry
             }
         }
+        listFeatureSuggestions()
         listAvailableDates().forEach { loadFolio(it) }
         return importedCount
     }

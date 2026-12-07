@@ -11,6 +11,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Entity(tableName = "margin_notes", primaryKeys = ["dateKey", "regionId"])
 data class MarginNoteEntity(
@@ -67,6 +68,19 @@ data class LedgerEntryEntity(
     val linkedMarginNote: String?,
     val createdAt: String,
     val transcriptJson: String
+)
+
+@Entity(tableName = "feature_suggestions")
+data class FeatureSuggestionEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val category: String,
+    val details: String,
+    val status: String, // "Open" | "Built"
+    val dateKey: String?,
+    val regionId: String?,
+    val createdAt: String,
+    val updatedAt: String
 )
 
 @Dao
@@ -141,6 +155,22 @@ interface AlvorDao {
 
     @Query("DELETE FROM ledger_entries WHERE ledgerId = :ledgerId")
     fun deleteLedgerEntry(ledgerId: String)
+
+    @Query("DELETE FROM ledger_entries WHERE dateKey = :dateKey AND regionId = :regionId")
+    fun deleteLedgerEntriesForRegion(dateKey: String, regionId: String)
+
+    @Query("SELECT * FROM ledger_entries WHERE dateKey = :dateKey AND regionId = :regionId ORDER BY createdAt DESC LIMIT 1")
+    fun getLatestLedgerEntryForRegion(dateKey: String, regionId: String): LedgerEntryEntity?
+
+    // Feature Suggestions Backlog
+    @Query("SELECT * FROM feature_suggestions ORDER BY createdAt DESC")
+    fun getAllFeatureSuggestions(): List<FeatureSuggestionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertFeatureSuggestion(entity: FeatureSuggestionEntity)
+
+    @Query("DELETE FROM feature_suggestions WHERE id = :id")
+    fun deleteFeatureSuggestion(id: String)
 }
 
 @Database(
@@ -149,9 +179,10 @@ interface AlvorDao {
         FeedbackEventEntity::class,
         EditionFeedbackEntity::class,
         ChatMessageEntity::class,
-        LedgerEntryEntity::class
+        LedgerEntryEntity::class,
+        FeatureSuggestionEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AlvorDatabase : RoomDatabase() {
@@ -162,13 +193,31 @@ abstract class AlvorDatabase : RoomDatabase() {
         private var INSTANCE: AlvorDatabase? = null
 
         /**
-         * Explicit non-destructive migrations list.
-         * Never enable `fallbackToDestructiveMigration()` so user notes, votes, and threads
-         * are strictly preserved across every app upgrade.
-         * When bumping `@Database(version = ...)` in future releases, add either an
-         * `@Database(autoMigrations = [AutoMigration(from = X, to = Y)])` entry or a `Migration(X, Y)` here.
+         * Explicit non-destructive migration from Room v1 -> v2.
+         * Preserves all existing margin_notes, feedback_events, edition_feedback, chat_messages, and ledger_entries.
          */
-        private val ALL_MIGRATIONS: Array<Migration> = emptyArray()
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `feature_suggestions` (
+                        `id` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `details` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `dateKey` TEXT,
+                        `regionId` TEXT,
+                        `createdAt` TEXT NOT NULL,
+                        `updatedAt` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        private val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
 
         fun getInstance(context: Context): AlvorDatabase {
             return INSTANCE ?: synchronized(this) {

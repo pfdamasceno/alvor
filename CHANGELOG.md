@@ -2,6 +2,22 @@
 
 All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
 
+## [0.2.2] — 2026-12-06
+### Added
+- **Transient API Error Recovery (`↻ Try Again` & `↻ Try Fallback Model`):**
+  - Classified `HTTP 429` (rate limit / capacity exhausted), `HTTP 503`/`529` (high demand / overloaded), `502`/`504`, and socket timeouts across Gemini, Claude, OpenAI, and OpenRouter into structured `ApiErrorPayload` events.
+  - Added inline LivePaper recovery cards in **`✦ Discuss`** (`↻ Try Again` without duplicating the user's message bubble in SQLite, plus `↻ Try Fallback Model` routing to `gemini-3.5-flash-lite`, `claude-haiku-5-5`, `gpt-6-luna`, or `google/gemini-3.5-flash-lite`) and persistent retry actions in the **Morning Edition Generator** status box.
+- **Feature Suggestion Capture (`💡 Suggest a Feature`):**
+  - Added a distraction-free DC-1 **`💡 Suggest`** modal accessible from both the top utility bar and the `✦ Discuss` drawer header, automatically binding the active `dateKey` and `regionId`.
+  - Includes 5 categories, collapsible logged backlog with `○ Open` ↔ `✓ Built` toggles, one-tap **`📋 Copy All as Markdown`**, dual persistence (`filesDir/backlog/feature_requests.json` + Room `AlvorDatabase` v2 `feature_suggestions` via explicit non-destructive `MIGRATION_1_2`), and `.zip` archive export/import support.
+
+### Changed
+- **Concise, Deduplicated `Beyond the Page` Distillation (`✦ Distill to Ledger`):**
+  - Eliminated duplicate ledger cards when distilling the same section multiple times: entries now key deterministically by `(dateKey, regionId)` (`btp-<dateKey>-<regionId>`), skip redundant LLM calls when no new turns were added, and update in place when follow-up turns are added.
+  - Replaced full raw chat transcripts in `Beyond the Page` with a compact 2–3 sentence summary of the exchange (`coreThesis` + `distilledInsight`, plus optional selected passage and margin note).
+
+---
+
 ## [0.2.1] — 2026-12-06
 ### Added
 - **Permanent Release Signing Pipeline:** Configured `signingConfigs.release` in `app/build.gradle.kts` (`versionCode = 3`, `versionName = "0.2.1"`) reading environment variables or an untracked `keystore.properties` file outside the repository so every official APK release shares one consistent cryptographic signature for seamless in-place Android upgrades.

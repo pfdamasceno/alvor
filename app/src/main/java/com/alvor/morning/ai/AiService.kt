@@ -2,18 +2,17 @@ package com.alvor.morning.ai
 
 import android.util.Base64
 import com.alvor.morning.db.ChatMessageEntity
+import com.alvor.morning.model.ApiErrorPayload
 import com.alvor.morning.model.EditorialCharter
 import com.alvor.morning.model.GroundingSource
 import com.alvor.morning.model.LedgerEntry
 import com.alvor.morning.model.LedgerMessage
 import com.alvor.morning.settings.SecureSettingsManager
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -27,13 +26,16 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.BufferedReader
+import java.io.IOException
 import java.io.InputStreamReader
+import java.net.SocketTimeoutException
 import java.time.Instant
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+class AiProviderException(val payload: ApiErrorPayload) : RuntimeException(payload.message)
+
 /**
- * Unified Multi-Provider AI Client for Alvor v0.2.
+ * Unified Multi-Provider AI Client for Alvor v0.2.2.
  * Supports:
  * - Google Gemini (`generativelanguage.googleapis.com/v1beta`, header `x-goog-api-key`)
  * - Anthropic Claude (`api.anthropic.com/v1/messages`, header `x-api-key`)
@@ -70,6 +72,98 @@ class AiService(private val settings: SecureSettingsManager) {
         return safe.take(320)
     }
 
+    fun classifyHttpError(
+        providerTag: String,
+        code: Int,
+        model: String,
+        rawBody: String,
+        httpMessage: String
+    ): ApiErrorPayload {
+        val cleanModel = model.removePrefix("models/")
+        val fallback = settings.fallbackModelForProvider(settings.aiProvider)
+        var parsedStatus = ""
+        var parsedMsg = ""
+
+        runCatching {
+            val root = json.parseToJsonElement(rawBody).jsonObject
+            val errNode = root["error"]
+            if (errNode is JsonObject) {
+                parsedStatus = errNode["status"]?.jsonPrimitive?.contentOrNull
+                    ?: errNode["type"]?.jsonPrimitive?.contentOrNull
+                    ?: errNode["code"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                parsedMsg = errNode["message"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            }
+        }
+
+        val resolvedStatus = parsedStatus.ifBlank {
+            when (code) {
+                429 -> "RESOURCE_EXHAUSTED"
+                503, 529 -> "UNAVAILABLE"
+                504 -> "DEADLINE_EXCEEDED"
+                500, 502 -> "INTERNAL"
+                401, 403 -> "PERMISSION_DENIED"
+                else -> "HTTP_$code"
+            }
+        }
+
+        val isRetryable = code in setOf(429, 503, 529, 500, 502, 504, 408)
+        val detail = sanitizeError(parsedMsg.ifBlank { rawBody.ifBlank { httpMessage } })
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .take(180)
+
+        val friendly = when (code) {
+            503, 529 -> "High demand ($code) on $cleanModel" +
+                if (detail.isNotBlank()) " — $detail" else " — model temporarily overloaded."
+            429 -> "Rate limit / capacity exhausted (429) on $cleanModel" +
+                if (detail.isNotBlank()) " — $detail" else " — quota or burst capacity reached."
+            502, 504 -> "Upstream gateway timeout ($code) on $cleanModel — tap Try Again."
+            else -> "$providerTag HTTP $code on $cleanModel: ${detail.ifBlank { resolvedStatus }}"
+        }
+
+        return ApiErrorPayload(
+            code = code,
+            status = resolvedStatus,
+            model = cleanModel,
+            fallbackModel = fallback,
+            isRetryable = isRetryable,
+            message = friendly
+        )
+    }
+
+    fun classifyException(e: Throwable, modelHint: String? = null): ApiErrorPayload {
+        if (e is AiProviderException) return e.payload
+        val cleanModel = (modelHint?.takeIf { it.isNotBlank() } ?: settings.activeModel).removePrefix("models/")
+        val fallback = settings.fallbackModelForProvider(settings.aiProvider)
+        val detail = sanitizeError(e.message ?: e.javaClass.simpleName)
+        return when (e) {
+            is SocketTimeoutException -> ApiErrorPayload(
+                code = 504,
+                status = "TIMEOUT",
+                model = cleanModel,
+                fallbackModel = fallback,
+                isRetryable = true,
+                message = "Request timed out on $cleanModel — tap Try Again or use fallback model."
+            )
+            is IOException -> ApiErrorPayload(
+                code = 503,
+                status = "NETWORK_TRANSIENT",
+                model = cleanModel,
+                fallbackModel = fallback,
+                isRetryable = true,
+                message = "Transient connection interruption on $cleanModel ($detail)."
+            )
+            else -> ApiErrorPayload(
+                code = 0,
+                status = "CLIENT_ERROR",
+                model = cleanModel,
+                fallbackModel = fallback,
+                isRetryable = false,
+                message = detail
+            )
+        }
+    }
+
     fun buildRegionSystemInstruction(
         dateKey: String,
         regionId: String,
@@ -102,7 +196,7 @@ class AiService(private val settings: SecureSettingsManager) {
     }
 
     // =========================================================================
-    // 1. STREAMING REGION COLLOQUY (MULTI-PROVIDER SSE)
+    // 1. STREAMING REGION COLLOQUY (MULTI-PROVIDER SSE + STRUCTURED ERRORS)
     // =========================================================================
 
     fun streamRegionColloquy(
@@ -112,19 +206,30 @@ class AiService(private val settings: SecureSettingsManager) {
         liveMarginNote: String,
         selectedText: String,
         historyIncludingLatestUserTurn: List<ChatMessageEntity>,
+        modelOverride: String? = null,
         onDelta: (String) -> Unit,
         onComplete: (String, List<GroundingSource>) -> Unit,
-        onError: (String) -> Unit
+        onError: (ApiErrorPayload) -> Unit
     ) {
         val provider = settings.aiProvider
         val apiKey = settings.getApiKeyForProvider(provider)
         val providerLabel = settings.providerDisplayName(provider)
+        val model = modelOverride?.trim()?.takeIf { it.isNotBlank() } ?: settings.getModelForProvider(provider)
+
         if (apiKey.isBlank()) {
-            onError("No $providerLabel API key configured yet. Tap ⚙ Settings to add your key.")
+            onError(
+                ApiErrorPayload(
+                    code = 401,
+                    status = "MISSING_API_KEY",
+                    model = model,
+                    fallbackModel = settings.fallbackModelForProvider(provider),
+                    isRetryable = false,
+                    message = "No $providerLabel API key configured yet. Tap ⚙ Settings to add your key."
+                )
+            )
             return
         }
 
-        val model = settings.getModelForProvider(provider)
         val systemPrompt = buildRegionSystemInstruction(
             dateKey = dateKey,
             regionId = regionId,
@@ -156,7 +261,7 @@ class AiService(private val settings: SecureSettingsManager) {
                     streamGemini(model, apiKey, systemPrompt, historyIncludingLatestUserTurn, settings.allowWebSearch, onDelta, onComplete, onError)
             }
         } catch (e: Exception) {
-            onError(sanitizeError("Connection error ($providerLabel): ${e.message ?: e.javaClass.simpleName}"))
+            onError(classifyException(e, model))
         }
     }
 
@@ -168,10 +273,6 @@ class AiService(private val settings: SecureSettingsManager) {
         }
     }
 
-    /**
-     * Coalesces consecutive same-role messages so strict alternating APIs (like Anthropic `/v1/messages`)
-     * never fail with HTTP 400 if an earlier network turn was interrupted.
-     */
     private fun coalesceAlternatingTurns(history: List<ChatMessageEntity>): List<Pair<String, String>> {
         val out = mutableListOf<Pair<String, String>>()
         for (msg in history) {
@@ -179,7 +280,7 @@ class AiService(private val settings: SecureSettingsManager) {
             val text = formatTurnContent(msg).trim()
             if (text.isEmpty()) continue
             if (out.isEmpty()) {
-                if (role == "assistant") continue // First turn must be user
+                if (role == "assistant") continue
                 out.add(role to text)
             } else if (out.last().first == role) {
                 val prev = out.removeAt(out.lastIndex)
@@ -199,7 +300,7 @@ class AiService(private val settings: SecureSettingsManager) {
         allowSearch: Boolean,
         onDelta: (String) -> Unit,
         onComplete: (String, List<GroundingSource>) -> Unit,
-        onError: (String) -> Unit
+        onError: (ApiErrorPayload) -> Unit
     ) {
         val cleanModel = model.removePrefix("models/")
         val requestJson = buildJsonObject {
@@ -232,11 +333,11 @@ class AiService(private val settings: SecureSettingsManager) {
         httpClient.newCall(req).execute().use { response ->
             if (!response.isSuccessful) {
                 val errBody = response.body?.string().orEmpty()
-                onError(sanitizeError("Gemini HTTP ${response.code} ($cleanModel): ${errBody.ifBlank { response.message }}"))
+                onError(classifyHttpError("Gemini", response.code, cleanModel, errBody, response.message))
                 return
             }
             val stream = response.body?.byteStream() ?: run {
-                onError("Empty stream from Gemini API.")
+                onError(classifyHttpError("Gemini", 503, cleanModel, "Empty response stream", "Empty stream"))
                 return
             }
 
@@ -264,7 +365,16 @@ class AiService(private val settings: SecureSettingsManager) {
 
             val finalStr = fullText.toString().trim()
             if (finalStr.isEmpty()) {
-                onError("Gemini returned an empty response ($cleanModel).")
+                onError(
+                    ApiErrorPayload(
+                        code = 503,
+                        status = "EMPTY_RESPONSE",
+                        model = cleanModel,
+                        fallbackModel = settings.fallbackModelForProvider(SecureSettingsManager.PROVIDER_GEMINI),
+                        isRetryable = true,
+                        message = "Empty response returned on $cleanModel — tap Try Again or use fallback model."
+                    )
+                )
             } else {
                 onComplete(finalStr, collectedSources.values.take(5))
             }
@@ -279,11 +389,20 @@ class AiService(private val settings: SecureSettingsManager) {
         allowSearch: Boolean,
         onDelta: (String) -> Unit,
         onComplete: (String, List<GroundingSource>) -> Unit,
-        onError: (String) -> Unit
+        onError: (ApiErrorPayload) -> Unit
     ) {
         val turns = coalesceAlternatingTurns(history)
         if (turns.isEmpty()) {
-            onError("No user prompt to send.")
+            onError(
+                ApiErrorPayload(
+                    code = 400,
+                    status = "EMPTY_PROMPT",
+                    model = model,
+                    fallbackModel = settings.fallbackModelForProvider(SecureSettingsManager.PROVIDER_ANTHROPIC),
+                    isRetryable = false,
+                    message = "No user prompt to send."
+                )
+            )
             return
         }
 
@@ -329,11 +448,11 @@ class AiService(private val settings: SecureSettingsManager) {
         resp.use { response ->
             if (!response.isSuccessful) {
                 val errBody = response.body?.string().orEmpty()
-                onError(sanitizeError("Claude HTTP ${response.code} ($model): ${errBody.ifBlank { response.message }}"))
+                onError(classifyHttpError("Claude", response.code, model, errBody, response.message))
                 return
             }
             val stream = response.body?.byteStream() ?: run {
-                onError("Empty stream from Anthropic Claude API.")
+                onError(classifyHttpError("Claude", 503, model, "Empty stream", "Empty stream"))
                 return
             }
 
@@ -375,11 +494,12 @@ class AiService(private val settings: SecureSettingsManager) {
                                 }
                             }
                             "error" -> {
-                                val msg = obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.contentOrNull
-                                if (!msg.isNullOrBlank()) {
-                                    onError(sanitizeError("Claude error: $msg"))
-                                    return
-                                }
+                                val errObj = obj["error"]?.jsonObject
+                                val errType = errObj?.get("type")?.jsonPrimitive?.contentOrNull.orEmpty()
+                                val msg = errObj?.get("message")?.jsonPrimitive?.contentOrNull.orEmpty()
+                                val codeGuess = if ("overload" in errType) 529 else if ("rate" in errType) 429 else 503
+                                onError(classifyHttpError("Claude", codeGuess, model, msg, errType))
+                                return
                             }
                         }
                     }
@@ -388,7 +508,7 @@ class AiService(private val settings: SecureSettingsManager) {
 
             val finalStr = fullText.toString().trim()
             if (finalStr.isEmpty()) {
-                onError("Claude returned an empty response ($model).")
+                onError(classifyHttpError("Claude", 503, model, "Empty stream output", "Empty response"))
             } else {
                 onComplete(finalStr, collectedSources.values.take(5))
             }
@@ -403,7 +523,7 @@ class AiService(private val settings: SecureSettingsManager) {
         allowSearch: Boolean,
         onDelta: (String) -> Unit,
         onComplete: (String, List<GroundingSource>) -> Unit,
-        onError: (String) -> Unit
+        onError: (ApiErrorPayload) -> Unit
     ) {
         if (allowSearch) {
             val handledByResponses = tryStreamOpenAiResponsesWithSearch(
@@ -519,7 +639,7 @@ class AiService(private val settings: SecureSettingsManager) {
         useOnlineSuffix: Boolean,
         onDelta: (String) -> Unit,
         onComplete: (String, List<GroundingSource>) -> Unit,
-        onError: (String) -> Unit
+        onError: (ApiErrorPayload) -> Unit
     ) {
         fun buildReq(targetModel: String): Request {
             val reqJson = buildJsonObject {
@@ -561,11 +681,11 @@ class AiService(private val settings: SecureSettingsManager) {
         resp.use { response ->
             if (!response.isSuccessful) {
                 val errBody = response.body?.string().orEmpty()
-                onError(sanitizeError("$providerTag HTTP ${response.code} ($model): ${errBody.ifBlank { response.message }}"))
+                onError(classifyHttpError(providerTag, response.code, model, errBody, response.message))
                 return
             }
             val stream = response.body?.byteStream() ?: run {
-                onError("Empty stream from $providerTag API.")
+                onError(classifyHttpError(providerTag, 503, model, "Empty stream", "Empty stream"))
                 return
             }
 
@@ -598,7 +718,7 @@ class AiService(private val settings: SecureSettingsManager) {
 
             val finalStr = fullText.toString().trim()
             if (finalStr.isEmpty()) {
-                onError("$providerTag returned an empty response ($model).")
+                onError(classifyHttpError(providerTag, 503, model, "Empty stream output", "Empty response"))
             } else {
                 onComplete(finalStr, sources.values.take(5))
             }
@@ -613,63 +733,80 @@ class AiService(private val settings: SecureSettingsManager) {
         systemPrompt: String,
         userPrompt: String,
         geminiResponseSchema: JsonObject,
-        jsonContractDescription: String
+        jsonContractDescription: String,
+        modelOverride: String? = null
     ): JsonObject {
         val provider = settings.aiProvider
         val apiKey = settings.getApiKeyForProvider(provider)
         val providerLabel = settings.providerDisplayName(provider)
-        if (apiKey.isBlank()) {
-            throw IllegalStateException("Please add your $providerLabel API key in ⚙ Settings first.")
-        }
-        val model = settings.getModelForProvider(provider)
+        val model = modelOverride?.trim()?.takeIf { it.isNotBlank() } ?: settings.getModelForProvider(provider)
 
-        val rawText = when (provider) {
-            SecureSettingsManager.PROVIDER_ANTHROPIC -> {
-                val combinedSys = "$systemPrompt\n\nCRITICAL OUTPUT CONTRACT:\nReturn ONLY a single raw, valid JSON object matching this exact structure (no markdown code fences, no preamble, no trailing commentary):\n$jsonContractDescription"
-                callAnthropicText(model, apiKey, combinedSys, userPrompt, includeSearch = false)
-            }
-            SecureSettingsManager.PROVIDER_OPENAI -> {
-                val combinedSys = "$systemPrompt\n\nReturn strictly valid JSON matching this exact structure:\n$jsonContractDescription"
-                callOpenAiCompatibleText(
-                    baseUrl = "https://api.openai.com/v1",
-                    providerTag = "OpenAI",
+        if (apiKey.isBlank()) {
+            throw AiProviderException(
+                ApiErrorPayload(
+                    code = 401,
+                    status = "MISSING_API_KEY",
                     model = model,
-                    apiKey = apiKey,
-                    systemPrompt = combinedSys,
-                    userPrompt = userPrompt,
-                    jsonObjectMode = true
+                    fallbackModel = settings.fallbackModelForProvider(provider),
+                    isRetryable = false,
+                    message = "Please add your $providerLabel API key in ⚙ Settings first."
                 )
-            }
-            SecureSettingsManager.PROVIDER_OPENROUTER -> {
-                val combinedSys = "$systemPrompt\n\nReturn ONLY a single valid JSON object matching this exact structure (no markdown code fences):\n$jsonContractDescription"
-                callOpenAiCompatibleText(
-                    baseUrl = settings.customOpenAiBaseUrl,
-                    providerTag = "OpenRouter",
-                    model = model,
-                    apiKey = apiKey,
-                    systemPrompt = combinedSys,
-                    userPrompt = userPrompt,
-                    jsonObjectMode = true
-                )
-            }
-            else -> {
-                val body = buildJsonObject {
-                    putJsonObject("systemInstruction") {
-                        putJsonArray("parts") { addJsonObject { put("text", systemPrompt) } }
-                    }
-                    putJsonArray("contents") {
-                        addJsonObject {
-                            put("role", "user")
-                            putJsonArray("parts") { addJsonObject { put("text", userPrompt) } }
+            )
+        }
+
+        val rawText = try {
+            when (provider) {
+                SecureSettingsManager.PROVIDER_ANTHROPIC -> {
+                    val combinedSys = "$systemPrompt\n\nCRITICAL OUTPUT CONTRACT:\nReturn ONLY a single raw, valid JSON object matching this exact structure (no markdown code fences, no preamble, no trailing commentary):\n$jsonContractDescription"
+                    callAnthropicText(model, apiKey, combinedSys, userPrompt, includeSearch = false)
+                }
+                SecureSettingsManager.PROVIDER_OPENAI -> {
+                    val combinedSys = "$systemPrompt\n\nReturn strictly valid JSON matching this exact structure:\n$jsonContractDescription"
+                    callOpenAiCompatibleText(
+                        baseUrl = "https://api.openai.com/v1",
+                        providerTag = "OpenAI",
+                        model = model,
+                        apiKey = apiKey,
+                        systemPrompt = combinedSys,
+                        userPrompt = userPrompt,
+                        jsonObjectMode = true
+                    )
+                }
+                SecureSettingsManager.PROVIDER_OPENROUTER -> {
+                    val combinedSys = "$systemPrompt\n\nReturn ONLY a single valid JSON object matching this exact structure (no markdown code fences):\n$jsonContractDescription"
+                    callOpenAiCompatibleText(
+                        baseUrl = settings.customOpenAiBaseUrl,
+                        providerTag = "OpenRouter",
+                        model = model,
+                        apiKey = apiKey,
+                        systemPrompt = combinedSys,
+                        userPrompt = userPrompt,
+                        jsonObjectMode = true
+                    )
+                }
+                else -> {
+                    val body = buildJsonObject {
+                        putJsonObject("systemInstruction") {
+                            putJsonArray("parts") { addJsonObject { put("text", systemPrompt) } }
+                        }
+                        putJsonArray("contents") {
+                            addJsonObject {
+                                put("role", "user")
+                                putJsonArray("parts") { addJsonObject { put("text", userPrompt) } }
+                            }
+                        }
+                        putJsonObject("generationConfig") {
+                            put("responseMimeType", "application/json")
+                            put("responseSchema", geminiResponseSchema)
                         }
                     }
-                    putJsonObject("generationConfig") {
-                        put("responseMimeType", "application/json")
-                        put("responseSchema", geminiResponseSchema)
-                    }
+                    callGeminiGenerateContent(model, apiKey, body)
                 }
-                callGeminiGenerateContent(model, apiKey, body)
             }
+        } catch (e: AiProviderException) {
+            throw e
+        } catch (e: Exception) {
+            throw AiProviderException(classifyException(e, model))
         }
 
         return parseJsonObjectResilient(rawText)
@@ -741,7 +878,7 @@ class AiService(private val settings: SecureSettingsManager) {
         resp.use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException(sanitizeError("Claude HTTP ${response.code} ($model): ${raw.take(260)}"))
+                throw AiProviderException(classifyHttpError("Claude", response.code, model, raw, response.message))
             }
             val root = json.parseToJsonElement(raw).jsonObject
             val contentBlocks = root["content"]?.jsonArray.orEmpty()
@@ -753,7 +890,9 @@ class AiService(private val settings: SecureSettingsManager) {
                     }
                 }
             }.trim()
-            if (text.isEmpty()) throw IllegalStateException("Empty response from Claude ($model)")
+            if (text.isEmpty()) {
+                throw AiProviderException(classifyHttpError("Claude", 503, model, "Empty text blocks", "Empty response"))
+            }
             return text
         }
     }
@@ -807,12 +946,14 @@ class AiService(private val settings: SecureSettingsManager) {
         resp.use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IllegalStateException(sanitizeError("$providerTag HTTP ${response.code} ($model): ${raw.take(260)}"))
+                throw AiProviderException(classifyHttpError(providerTag, response.code, model, raw, response.message))
             }
             val root = json.parseToJsonElement(raw).jsonObject
             val msgObj = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject
             val text = msgObj?.get("content")?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-            if (text.isEmpty()) throw IllegalStateException("Empty response from $providerTag ($model)")
+            if (text.isEmpty()) {
+                throw AiProviderException(classifyHttpError(providerTag, 503, model, "Empty message content", "Empty response"))
+            }
             return text
         }
     }
@@ -952,21 +1093,15 @@ class AiService(private val settings: SecureSettingsManager) {
         val fullPrompt = "$visualPrompt. High-resolution composition optimized for crisp monochrome / tonal paper viewing, clean contrast, zero text watermarks."
         val activeProvider = settings.aiProvider
 
-        // 1. If OpenAI is active (or selected as fallback when Gemini key isn't set)
         if (activeProvider == SecureSettingsManager.PROVIDER_OPENAI && settings.hasApiKey(SecureSettingsManager.PROVIDER_OPENAI)) {
             return generateOpenAiArtworkBytes(settings.getApiKeyForProvider(SecureSettingsManager.PROVIDER_OPENAI), fullPrompt)
         }
-
-        // 2. If Gemini is active (or user saved a Gemini key alongside Claude/OpenRouter)
         if (settings.hasApiKey(SecureSettingsManager.PROVIDER_GEMINI)) {
             return generateGeminiArtworkBytes(settings.getApiKeyForProvider(SecureSettingsManager.PROVIDER_GEMINI), fullPrompt)
         }
-
-        // 3. Secondary check if user saved an OpenAI key alongside Claude/OpenRouter
         if (settings.hasApiKey(SecureSettingsManager.PROVIDER_OPENAI)) {
             return generateOpenAiArtworkBytes(settings.getApiKeyForProvider(SecureSettingsManager.PROVIDER_OPENAI), fullPrompt)
         }
-
         throw IllegalStateException("AI image generation requires a Gemini or OpenAI key; falling back to real museum scans.")
     }
 
@@ -1085,7 +1220,7 @@ class AiService(private val settings: SecureSettingsManager) {
     }
 
     // =========================================================================
-    // 5. EDITORIAL CHARTER EVOLUTION & THREAD DISTILLATION
+    // 5. EDITORIAL CHARTER EVOLUTION & CONCISE THREAD DISTILLATION
     // =========================================================================
 
     fun evolveCharterFromFeedback(
@@ -1197,6 +1332,11 @@ class AiService(private val settings: SecureSettingsManager) {
         }
     }
 
+    /**
+     * Distills a region chat thread into a compact, single-entry Beyond-the-Page synthesis.
+     * - Deterministic `ledgerId = "btp-$dateKey-$regionId"` prevents duplicate entries on repeated distillation.
+     * - Produces a brief 2-3 sentence summary of what was explored and concluded (NOT the raw back-and-forth).
+     */
     fun distillThreadToLedgerEntry(
         dateKey: String,
         regionId: String,
@@ -1215,16 +1355,35 @@ class AiService(private val settings: SecureSettingsManager) {
         }
         val firstQuote = messages.firstOrNull { !it.selectedSnippet.isNullOrBlank() }?.selectedSnippet
         var badge = defaultBadge
-        var thesis = sectionTitle.take(120).ifBlank { "Distilled Colloquy" }
-        var insight = (messages.lastOrNull { it.role != "user" }?.content ?: messages.lastOrNull()?.content.orEmpty())
+        var thesis = sectionTitle.take(110).ifBlank { "Distilled Note" }
+
+        // Concise 2-sentence fallback extraction if offline
+        val rawLastReply = (messages.lastOrNull { it.role != "user" }?.content ?: messages.lastOrNull()?.content.orEmpty())
             .replace(Regex("\\s+"), " ")
-            .take(260)
+            .trim()
+        val firstTwoSentences = Regex("[^.!?]+[.!?]+").findAll(rawLastReply)
+            .take(2)
+            .joinToString(" ") { it.value.trim() }
+            .ifBlank { rawLastReply }
+        var insight = firstTwoSentences.take(240).let { if (it.length == 240) "$it…" else it }
 
         if (settings.hasApiKey() && messages.isNotEmpty()) {
             runCatching {
                 val transcript = messages.joinToString("\n\n") { "${it.role.uppercase()}: ${it.content}" }
-                val prompt = "Distill this morning colloquy on '$sectionTitle' (Margin note: '$marginNote').\n\n$transcript\n\n" +
-                    "Return JSON with originBadge (2-3 words), coreThesis (<=120 chars), and distilledInsight (2 concise sentences)."
+                val prompt = buildString {
+                    appendLine("Synthesize this side-conversation on '$sectionTitle' into a compact evening ledger note.")
+                    if (marginNote.isNotBlank()) appendLine("User's margin note: $marginNote")
+                    appendLine("\nConversation:\n$transcript")
+                    appendLine(
+                        """
+
+                        Requirements:
+                        1. originBadge: 2-3 word topic tag.
+                        2. coreThesis: crisp 1-line headline capturing the main takeaway (max 105 characters).
+                        3. distilledInsight: a concise 2-3 sentence summary (max 65 words) synthesizing what was asked and the key conclusion. Do NOT reproduce the back-and-forth dialogue or speaker labels.
+                        """.trimIndent()
+                    )
+                }
                 val schema = buildJsonObject {
                     put("type", "OBJECT")
                     putJsonObject("properties") {
@@ -1238,26 +1397,27 @@ class AiService(private val settings: SecureSettingsManager) {
                         add(JsonPrimitive("distilledInsight"))
                     }
                 }
-                val contractDesc = """{"originBadge": "string", "coreThesis": "string", "distilledInsight": "string"}"""
+                val contractDesc = """{"originBadge": "string", "coreThesis": "string (<=105 chars)", "distilledInsight": "2-3 concise sentences (<=65 words)"}"""
                 val obj = generateStructuredJson(
-                    systemPrompt = "Distill research & reflection threads concisely without filler.",
+                    systemPrompt = "Distill discussions into compact, self-contained summaries with zero conversational filler.",
                     userPrompt = prompt,
                     geminiResponseSchema = schema,
                     jsonContractDescription = contractDesc
                 )
                 obj["originBadge"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { badge = it.take(36) }
-                obj["coreThesis"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { thesis = it.take(140) }
-                obj["distilledInsight"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { insight = it }
+                obj["coreThesis"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { thesis = it.take(120) }
+                obj["distilledInsight"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }?.let { insight = it.trim() }
             }
         }
 
         return LedgerEntry(
-            ledgerId = "btp-$dateKey-$regionId-${UUID.randomUUID().toString().take(8)}",
+            ledgerId = "btp-$dateKey-$regionId",
             regionId = regionId,
             originBadge = badge,
             selectedQuote = firstQuote,
             coreThesis = thesis,
             distilledInsight = insight,
+            turnCount = ledgerMsgs.size,
             linkedMarginNote = marginNote.ifBlank { null },
             createdAt = Instant.now().toString(),
             messages = ledgerMsgs
@@ -1340,10 +1500,12 @@ class AiService(private val settings: SecureSettingsManager) {
         httpClient.newCall(req).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
             if (!resp.isSuccessful) {
-                throw IllegalStateException(sanitizeError("Gemini HTTP ${resp.code} ($cleanModel): ${raw.take(260)}"))
+                throw AiProviderException(classifyHttpError("Gemini", resp.code, cleanModel, raw, resp.message))
             }
             val text = extractTextFromGeminiJson(raw)
-            if (text.isBlank()) throw IllegalStateException("Empty candidate from $cleanModel")
+            if (text.isBlank()) {
+                throw AiProviderException(classifyHttpError("Gemini", 503, cleanModel, "Empty candidate", "Empty candidate"))
+            }
             return text
         }
     }

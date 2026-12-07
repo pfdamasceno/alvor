@@ -165,6 +165,13 @@ class SecureSettingsManager(context: Context) {
         else -> "Google Gemini"
     }
 
+    fun fallbackModelForProvider(provider: String = aiProvider): String = when (provider.lowercase()) {
+        PROVIDER_ANTHROPIC -> MODEL_CLAUDE_HAIKU
+        PROVIDER_OPENAI -> MODEL_OPENAI_LUNA
+        PROVIDER_OPENROUTER -> "google/gemini-3.5-flash-lite"
+        else -> MODEL_GEMINI_3_5_FLASH_LITE
+    }
+
     /**
      * Explicit user permission for Live Web Search grounding.
      * Defaults strictly to FALSE ("off") until enabled by the user.

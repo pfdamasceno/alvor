@@ -179,6 +179,12 @@
                     Archive <span id="ledgerTotalBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
                 </button>
 
+                <button type="button" id="topBarSuggestBtn" onclick="window.app.openSuggestModal()"
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
+                    title="Suggest a feature or export your backlog">
+                    💡 Suggest <span id="suggestCountBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                </button>
+
                 <button type="button" onclick="window.app.openSettings()"
                     class="px-2 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
                     title="Settings, API Key, Web Search Permission &amp; Backup">
@@ -371,10 +377,17 @@
                             class="font-serif-ed text-lg font-medium text-[var(--ink-primary)] leading-snug"></h3>
                     </div>
 
-                    <button type="button" onclick="window.app.closeDiscussDrawer()"
-                        class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer shrink-0">
-                        Close ✕
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" id="drawerSuggestBtn" onclick="window.app.openSuggestModal()"
+                            class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-xs text-[var(--ink-secondary)] cursor-pointer"
+                            title="Log a feature suggestion bound to this section">
+                            💡 Suggest
+                        </button>
+                        <button type="button" onclick="window.app.closeDiscussDrawer()"
+                            class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
+                            Close ✕
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -576,6 +589,104 @@
         </div>
     </div>
 
+    <!-- =========================================================================
+       MODAL 6: FEATURE SUGGESTION CAPTURE (`💡 Suggest a Feature`)
+       ========================================================================= -->
+    <div id="suggestModalBackdrop"
+        onclick="if(event.target.id==='suggestModalBackdrop') window.app.closeSuggestModal()"
+        class="fixed inset-0 z-50 hidden bg-black/50 items-center justify-center p-3 sm:p-6">
+        <div
+            class="bg-[var(--bg-canvas)] w-full max-w-xl max-h-[90vh] rounded-2xl border-2 border-[var(--rule-strong)] flex flex-col overflow-hidden font-sans-ui">
+            <div class="px-5 py-4 border-b border-[var(--rule-hairline)] flex items-center justify-between gap-3">
+                <div>
+                    <div class="font-mono-code text-[10px] uppercase tracking-[0.15em] text-[var(--ink-muted)]">
+                        Field Notes · Feature Backlog
+                    </div>
+                    <h3 class="font-serif-ed text-xl font-medium text-[var(--ink-primary)]">
+                        💡 Suggest a Feature
+                    </h3>
+                </div>
+                <button type="button" onclick="window.app.closeSuggestModal()"
+                    class="px-3 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
+                    Close ✕
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex-1 space-y-4">
+                <form id="suggestFeatureForm" onsubmit="window.app.submitFeatureSuggestion(event)" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label for="suggestTitleInput"
+                            class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)] block">
+                            Feature Title
+                        </label>
+                        <input type="text" id="suggestTitleInput" required
+                            placeholder="e.g., Compact side-by-side figure comparison in Discuss"
+                            class="w-full px-3.5 py-2 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs sm:text-sm text-[var(--ink-primary)] focus:outline-none" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                        <div class="space-y-1">
+                            <label for="suggestCategorySelect"
+                                class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)] block">
+                                Category
+                            </label>
+                            <select id="suggestCategorySelect"
+                                class="w-full px-3 py-2 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none">
+                                <option value="Reading & UI">Reading &amp; UI</option>
+                                <option value="Discuss & Context">Discuss &amp; Context</option>
+                                <option value="Morning Generator">Morning Generator</option>
+                                <option value="Beyond the Page">Beyond the Page</option>
+                                <option value="DC-1 Hardware">DC-1 Hardware</option>
+                            </select>
+                        </div>
+
+                        <div id="suggestContextBadge"
+                            class="px-3 py-2 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-card)] font-mono-code text-[10.5px] text-[var(--ink-secondary)] truncate">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label for="suggestDetailsTextarea"
+                            class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)] block">
+                            Details / Use Case
+                        </label>
+                        <textarea id="suggestDetailsTextarea" rows="3"
+                            placeholder="Describe how this should feel while reading on your DC-1..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs sm:text-sm text-[var(--ink-primary)] focus:outline-none"></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-0.5">
+                        <button type="submit" id="suggestSubmitBtn"
+                            class="px-4 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer">
+                            Save Suggestion
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Collapsible Backlog & Copy All as Markdown -->
+                <div class="pt-3 border-t border-[var(--rule-hairline)] space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button type="button" id="suggestListToggleBtn"
+                            onclick="window.app.toggleSuggestionsBacklog()"
+                            class="font-mono-code text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">
+                            ▾ Logged Suggestions (0)
+                        </button>
+
+                        <button type="button" id="copySuggestionsMdBtn"
+                            onclick="window.app.copyAllSuggestionsAsMarkdown()"
+                            class="px-3 py-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[11px] font-medium text-[var(--ink-primary)] cursor-pointer disabled:opacity-40">
+                            📋 Copy All as Markdown
+                        </button>
+                    </div>
+
+                    <div id="suggestBacklogBody" class="hidden space-y-2 max-h-60 overflow-y-auto">
+                        <div id="suggestBacklogList" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Status Toast -->
     <div id="statusToast"
         class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full border border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-sans-ui text-xs shadow-md">
@@ -679,9 +790,11 @@
                     providerLabel: "Google Gemini",
                     hasApiKey: false,
                     model: "gemini-3.8-flash",
+                    fallbackModel: "gemini-3.5-flash-lite",
                     allowWebSearch: false,
                     isProfileConfigured: false,
                     artSourceMode: "auto",
+                    openSuggestionCount: 0,
                     configuredProviders: { gemini: false, anthropic: false, openai: false, openrouter: false }
                 },
                 profile: {
@@ -723,7 +836,18 @@
                     inspectorOpen: false,
                     isSending: false,
                     activeRequestId: null,
-                    streamingText: ""
+                    streamingText: "",
+                    lastTurn: null,
+                    lastError: null
+                },
+                lastSynthesisAttempt: null,
+                lastSynthesisError: null,
+                suggestModal: {
+                    isOpen: false,
+                    boundDateKey: null,
+                    boundRegionId: null,
+                    listExpanded: false,
+                    items: []
                 },
                 browserThreads: {},
                 lightboxZoomed: false,
@@ -811,10 +935,58 @@
                 }
             };
 
+            const BROWSER_SUGGESTIONS_KEY = "alvor_browser_suggestions_v1";
+
+            function loadSuggestionsList() {
+                if (hasNative && window.AlvorNative.listFeatureSuggestions) {
+                    try {
+                        state.suggestModal.items = JSON.parse(window.AlvorNative.listFeatureSuggestions() || "[]");
+                        return state.suggestModal.items;
+                    } catch (_) {
+                        return state.suggestModal.items || [];
+                    }
+                }
+                try {
+                    state.suggestModal.items = JSON.parse(localStorage.getItem(BROWSER_SUGGESTIONS_KEY) || "[]");
+                } catch (_) {
+                    state.suggestModal.items = [];
+                }
+                return state.suggestModal.items;
+            }
+
+            function persistSuggestionEntry(entryObj) {
+                if (hasNative && window.AlvorNative.saveFeatureSuggestion) {
+                    try {
+                        const res = window.AlvorNative.saveFeatureSuggestion(JSON.stringify(entryObj));
+                        state.suggestModal.items = JSON.parse(res || "[]");
+                        return state.suggestModal.items;
+                    } catch (_) { }
+                }
+                const nowIso = new Date().toISOString();
+                const list = [...loadSuggestionsList()];
+                const item = {
+                    id: entryObj.id || `feat-${Date.now()}`,
+                    title: (entryObj.title || "").trim(),
+                    category: entryObj.category || "Reading & UI",
+                    details: (entryObj.details || "").trim(),
+                    status: entryObj.status === "Built" ? "Built" : "Open",
+                    dateKey: entryObj.dateKey || null,
+                    regionId: entryObj.regionId || null,
+                    createdAt: entryObj.createdAt || nowIso,
+                    updatedAt: nowIso
+                };
+                const idx = list.findIndex(x => x.id === item.id);
+                if (idx >= 0) list[idx] = item;
+                else list.unshift(item);
+                state.suggestModal.items = list;
+                try { localStorage.setItem(BROWSER_SUGGESTIONS_KEY, JSON.stringify(list)); } catch (_) { }
+                return list;
+            }
+
             /* ---------------------------------------------------------------------
                2. NATIVE CALLBACKS (SSE STREAM, GENERATION, CHARTER, BOOKSHELF SCAN)
                --------------------------------------------------------------------- */
-            window.onAlvorStreamChunk = function (requestId, deltaText, isDone, sourcesJson, errorMsg) {
+            window.onAlvorStreamChunk = function (requestId, deltaText, isDone, sourcesJson, errorMsg, errorPayload) {
                 if (state.activeDrawer.activeRequestId !== requestId) return;
                 if (deltaText) {
                     state.activeDrawer.streamingText += deltaText;
@@ -829,20 +1001,38 @@
                     state.activeDrawer.isSending = false;
                     state.activeDrawer.activeRequestId = null;
                     state.activeDrawer.streamingText = "";
-                    if (errorMsg) showToast(errorMsg);
-                    renderDrawerMessages(errorMsg);
+
+                    let resolvedErr = errorPayload || null;
+                    if (!resolvedErr && errorMsg) {
+                        const retryableMatch = /\b(429|503|529|502|504|overloaded|rate limit|high demand|timeout)\b/i.test(errorMsg);
+                        resolvedErr = {
+                            code: /\b503\b/.test(errorMsg) ? 503 : (/\b429\b/.test(errorMsg) ? 429 : 0),
+                            status: retryableMatch ? "UNAVAILABLE" : "ERROR",
+                            model: state.runtimeInfo.model || "gemini-3.8-flash",
+                            fallbackModel: state.runtimeInfo.fallbackModel || "gemini-3.5-flash-lite",
+                            isRetryable: retryableMatch,
+                            message: errorMsg
+                        };
+                    }
+                    state.activeDrawer.lastError = resolvedErr;
+                    if (resolvedErr && !resolvedErr.isRetryable) {
+                        showToast(resolvedErr.message);
+                    }
+                    renderDrawerMessages();
                     renderFolio();
                 }
             };
 
-            window.onAlvorGenerationStatus = function (stage, message, completedFolioJson) {
+            window.onAlvorGenerationStatus = function (stage, message, completedFolioJson, errorPayload) {
                 const msgEl = document.getElementById("synthesisProgressMsg");
                 const btnEl = document.getElementById("generateNewFolioBtn");
-                if (msgEl) {
-                    msgEl.classList.remove("hidden");
+                if (stage !== "error" && msgEl) {
+                    state.lastSynthesisError = null;
+                    msgEl.className = "font-mono-code text-[11px] text-[var(--ink-secondary)] p-2.5 rounded-lg bg-[var(--bg-subtle)]";
                     msgEl.textContent = message;
                 }
                 if (stage === "complete" && completedFolioJson) {
+                    state.lastSynthesisError = null;
                     try {
                         const newFolio = JSON.parse(completedFolioJson);
                         state.foliosByDate[newFolio.dateKey] = newFolio;
@@ -861,7 +1051,55 @@
                     }
                 } else if (stage === "error") {
                     if (btnEl) btnEl.disabled = false;
-                    showToast(message || "Could not compose edition");
+                    const errText = (errorPayload && errorPayload.message) || message || "Could not compose edition";
+                    const retryable = errorPayload
+                        ? Boolean(errorPayload.isRetryable)
+                        : /\b(429|503|529|502|504|overloaded|rate limit|high demand|timeout)\b/i.test(errText);
+                    const modelName = (errorPayload && errorPayload.model) || state.runtimeInfo.model || "gemini-3.8-flash";
+                    const fbModel = (errorPayload && errorPayload.fallbackModel) || state.runtimeInfo.fallbackModel || "gemini-3.5-flash-lite";
+                    state.lastSynthesisError = {
+                        code: (errorPayload && errorPayload.code) || 0,
+                        model: modelName,
+                        fallbackModel: fbModel,
+                        isRetryable: retryable,
+                        message: errText
+                    };
+
+                    if (msgEl) {
+                        msgEl.className = "p-3 rounded-xl border-2 border-[var(--rule-strong)] bg-[var(--bg-card)] text-xs text-[var(--ink-primary)] space-y-2.5";
+                        if (retryable) {
+                            const showFb = fbModel && fbModel !== modelName;
+                            msgEl.innerHTML = `
+                                <div class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                                    ⚠ Transient API Capacity · ${escapeHtml(modelName)}
+                                </div>
+                                <div class="font-sans-ui text-xs leading-relaxed text-[var(--ink-primary)]">${escapeHtml(errText)}</div>
+                                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                                    <button type="button" id="genRetrySameBtn" onclick="window.app.retryGenerateFolio('')"
+                                        class="px-3 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer">
+                                        ↻ Try Again
+                                    </button>
+                                    ${showFb ? `
+                                        <button type="button" id="genRetryFallbackBtn" onclick="window.app.retryGenerateFolio('${escapeHtml(fbModel)}')"
+                                            class="px-3 py-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs font-medium text-[var(--ink-primary)] cursor-pointer">
+                                            ↻ Try Fallback (${escapeHtml(fbModel)})
+                                        </button>
+                                    ` : ""}
+                                </div>
+                            `;
+                        } else {
+                            msgEl.innerHTML = `
+                                <div class="font-mono-code text-[11px] leading-relaxed">${escapeHtml(errText)}</div>
+                                <div class="flex justify-end">
+                                    <button type="button" onclick="window.app.openSettings()"
+                                        class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[11px] cursor-pointer">
+                                        ⚙ Settings
+                                    </button>
+                                </div>
+                            `;
+                            showToast(errText);
+                        }
+                    }
                 }
             };
 
@@ -1189,20 +1427,31 @@
                 const container = document.getElementById("beyondThePageList");
                 if (!folio || !container) return;
 
-                const entries = folio.beyondThePage || [];
+                // Defensive UI-side deduplication by regionId (keeps newest distilled summary per section)
+                const rawEntries = folio.beyondThePage || [];
+                const seenRegions = new Set();
+                const entries = [];
+                for (const ent of rawEntries) {
+                    const key = ent.regionId || ent.ledgerId;
+                    if (seenRegions.has(key)) continue;
+                    seenRegions.add(key);
+                    entries.push(ent);
+                }
+
                 if (entries.length === 0) {
                     container.innerHTML = `
                         <p class="font-serif-ed italic text-[15.5px] text-[var(--ink-muted)]">
-                            Side-conversations you explore in ✦ Discuss can be distilled and bound here at day's end.
+                            Side-conversations you explore in ✦ Discuss can be distilled into concise summaries here at day's end.
                         </p>
                     `;
                     return;
                 }
 
                 container.innerHTML = entries.map(entry => {
-                    const msgs = entry.messages || [];
+                    const turnCount = entry.turnCount || (entry.messages ? entry.messages.length : 0);
+                    const turnLabel = turnCount > 0 ? `${Math.max(1, Math.ceil(turnCount / 2))} exchange${Math.ceil(turnCount / 2) === 1 ? "" : "s"}` : "";
                     return `
-                        <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] overflow-hidden">
+                        <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] overflow-hidden" data-btp-region="${escapeHtml(entry.regionId)}">
                             <button
                                 type="button"
                                 onclick="window.app.toggleBtpAccordion('${escapeHtml(entry.ledgerId)}')"
@@ -1212,23 +1461,26 @@
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)]">${escapeHtml(entry.originBadge)}</span>
                                         <span class="font-serif-ed font-medium text-[17px] text-[var(--ink-primary)]">${escapeHtml(entry.coreThesis)}</span>
+                                        ${turnLabel ? `<span class="font-mono-code text-[10px] text-[var(--ink-muted)]">· ${escapeHtml(turnLabel)}</span>` : ""}
                                     </div>
                                 </div>
-                                <span id="btp-chevron-${escapeHtml(entry.ledgerId)}" class="font-mono-code text-[11px] text-[var(--ink-muted)] shrink-0">▾ Read</span>
+                                <span id="btp-chevron-${escapeHtml(entry.ledgerId)}" class="font-mono-code text-[11px] text-[var(--ink-muted)] shrink-0">▾ Summary</span>
                             </button>
 
-                            <div id="btp-body-${escapeHtml(entry.ledgerId)}" class="hidden border-t border-[var(--rule-hairline)] p-4 sm:p-5 space-y-3.5 bg-[var(--bg-canvas)]">
-                                <p class="font-serif-ed text-[16px] leading-[1.65] text-[var(--ink-secondary)]">${escapeHtml(entry.distilledInsight)}</p>
-                                <div class="space-y-3 pt-1">
-                                    ${msgs.map(turn => `
-                                        <div class="p-3.5 rounded-xl border border-[var(--rule-hairline)] ${turn.role === 'user' ? 'bg-[var(--bg-subtle)]' : 'bg-[var(--bg-sheet)]'}">
-                                            <div class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)] mb-1">${turn.role === "user" ? "Question" : "Synthesis"}</div>
-                                            <div class="font-serif-ed text-[15.5px] leading-[1.65] text-[var(--ink-primary)] whitespace-pre-line">${escapeHtml(turn.content)}</div>
-                                        </div>
-                                    `).join("")}
-                                </div>
+                            <div id="btp-body-${escapeHtml(entry.ledgerId)}" class="hidden border-t border-[var(--rule-hairline)] p-4 sm:p-5 space-y-3 bg-[var(--bg-canvas)]">
+                                ${entry.selectedQuote ? `
+                                    <blockquote class="pl-3 border-l-2 border-[var(--rule-strong)] font-serif-ed italic text-[14.5px] leading-relaxed text-[var(--ink-muted)]">
+                                        “${escapeHtml(entry.selectedQuote)}”
+                                    </blockquote>
+                                ` : ""}
+                                <p class="font-serif-ed text-[16px] leading-[1.68] text-[var(--ink-primary)]">${escapeHtml(entry.distilledInsight)}</p>
+                                ${entry.linkedMarginNote ? `
+                                    <div class="px-3 py-2 rounded-lg bg-[var(--bg-sheet)] border border-[var(--rule-hairline)] text-xs font-serif-ed italic text-[var(--ink-secondary)]">
+                                        <span class="not-italic font-mono-code text-[10px] uppercase text-[var(--ink-muted)] mr-1.5">Margin note:</span>${escapeHtml(entry.linkedMarginNote)}
+                                    </div>
+                                ` : ""}
                                 <div class="flex justify-end gap-3 pt-1 font-sans-ui text-xs">
-                                    <button type="button" onclick="window.app.openDiscussDrawer('${state.currentDateKey}', '${escapeHtml(entry.regionId)}')" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">↗ Continue</button>
+                                    <button type="button" onclick="window.app.openDiscussDrawer('${state.currentDateKey}', '${escapeHtml(entry.regionId)}')" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">↗ Reopen thread</button>
                                     <button type="button" onclick="window.app.removeBtpEntry('${state.currentDateKey}', '${escapeHtml(entry.ledgerId)}')" class="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">Remove</button>
                                 </div>
                             </div>
@@ -1246,6 +1498,12 @@
                 }
                 const badge = document.getElementById("ledgerTotalBadge");
                 if (badge) badge.textContent = totalItems > 0 ? `(${totalItems})` : "";
+
+                const openCount = hasNative && typeof state.runtimeInfo.openSuggestionCount === "number"
+                    ? state.runtimeInfo.openSuggestionCount
+                    : loadSuggestionsList().filter(x => x.status !== "Built").length;
+                const sugBadge = document.getElementById("suggestCountBadge");
+                if (sugBadge) sugBadge.textContent = openCount > 0 ? `(${openCount})` : "";
 
                 const statusEl = document.getElementById("persistenceStatusBadge");
                 if (statusEl && hasNative) {
@@ -1274,7 +1532,7 @@
                         day: "numeric",
                         year: "numeric"
                     });
-                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.1 · Sample Edition";
+                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.2 · Sample Edition";
                     document.getElementById("folioDateHeadline").textContent = liveDateStr;
                 } else {
                     document.getElementById("folioEditionLabel").textContent = folio.editionLabel || "Alvor";
@@ -1541,7 +1799,7 @@
                 }
                 const anchorNode = sel.anchorNode;
                 const el = anchorNode?.nodeType === 1 ? anchorNode : anchorNode?.parentElement;
-                if (el?.closest?.("textarea, input, #discussDrawerBackdrop, #onboardingModalBackdrop")) {
+                if (el?.closest?.("textarea, input, select, #discussDrawerBackdrop, #onboardingModalBackdrop, #suggestModalBackdrop")) {
                     pill.classList.add("hidden");
                     return;
                 }
@@ -1630,9 +1888,13 @@
                 }
             }
 
-            function renderDrawerMessages(errorMsg = null) {
+            function renderDrawerMessages(explicitErr = null) {
                 const { dateKey, regionId, isSending, streamingText } = state.activeDrawer;
                 if (!dateKey || !regionId) return;
+
+                const errObj = explicitErr
+                    ? (typeof explicitErr === "string" ? { message: explicitErr, isRetryable: false } : explicitErr)
+                    : state.activeDrawer.lastError;
 
                 const messages = Adapter.loadThread(dateKey, regionId);
                 const folio = state.foliosByDate[dateKey];
@@ -1691,13 +1953,42 @@
                     `;
                 }
 
-                if (errorMsg) {
-                    html += `
-                        <div class="p-3.5 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-card)] text-xs font-mono-code text-[var(--ink-primary)] flex items-center justify-between gap-3">
-                            <span>${escapeHtml(errorMsg)}</span>
-                            <button type="button" onclick="window.app.openSettings()" class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] shrink-0 cursor-pointer">⚙ Settings</button>
-                        </div>
-                    `;
+                if (errObj && !isSending) {
+                    if (errObj.isRetryable) {
+                        const modelName = errObj.model || state.runtimeInfo.model || "gemini-3.8-flash";
+                        const fbModel = errObj.fallbackModel || state.runtimeInfo.fallbackModel || "gemini-3.5-flash-lite";
+                        const showFallback = fbModel && fbModel !== modelName;
+                        html += `
+                            <div id="discussRetryBanner" class="mr-4 p-4 rounded-2xl border-2 border-[var(--rule-strong)] bg-[var(--bg-card)] text-[var(--ink-primary)] space-y-2.5">
+                                <div class="flex items-center justify-between gap-2 font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                                    <span>⚠ Transient API Capacity${errObj.code ? ` (${escapeHtml(errObj.code)})` : ""}</span>
+                                    <span>${escapeHtml(modelName)}</span>
+                                </div>
+                                <div class="font-sans-ui text-xs leading-relaxed text-[var(--ink-primary)]">
+                                    ${escapeHtml(errObj.message)}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 pt-0.5 font-sans-ui text-xs">
+                                    <button type="button" id="discussRetrySameBtn" onclick="window.app.retryLastDiscussTurn('')"
+                                        class="px-3.5 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium cursor-pointer">
+                                        ↻ Try Again
+                                    </button>
+                                    ${showFallback ? `
+                                        <button type="button" id="discussRetryFallbackBtn" onclick="window.app.retryLastDiscussTurn('${escapeHtml(fbModel)}')"
+                                            class="px-3.5 py-1.5 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] font-medium cursor-pointer">
+                                            ↻ Try Fallback Model (${escapeHtml(fbModel)})
+                                        </button>
+                                    ` : ""}
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <div class="p-3.5 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-card)] text-xs font-mono-code text-[var(--ink-primary)] flex items-center justify-between gap-3">
+                                <span>${escapeHtml(errObj.message)}</span>
+                                <button type="button" onclick="window.app.openSettings()" class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] shrink-0 cursor-pointer">⚙ Settings</button>
+                            </div>
+                        `;
+                    }
                 }
 
                 container.innerHTML = html;
@@ -1709,18 +2000,28 @@
                 if (!dateKey || !regionId || !promptText.trim() || state.activeDrawer.isSending) return;
 
                 const ctx = buildSectionContextObject(dateKey, regionId);
+                const ctxJson = JSON.stringify(ctx);
                 const snippet = pinnedSelection || "";
+                const cleanPrompt = promptText.trim();
                 const reqId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
                 state.activeDrawer.pinnedSelection = "";
                 state.activeDrawer.isSending = true;
                 state.activeDrawer.activeRequestId = reqId;
                 state.activeDrawer.streamingText = "";
+                state.activeDrawer.lastError = null;
+                state.activeDrawer.lastTurn = {
+                    dateKey,
+                    regionId,
+                    promptText: cleanPrompt,
+                    selectedSnippet: snippet,
+                    contextJson: ctxJson
+                };
 
                 if (!hasNative) {
                     const key = `${dateKey}__${regionId}`;
                     if (!state.browserThreads[key]) state.browserThreads[key] = [];
-                    state.browserThreads[key].push({ role: "user", content: promptText.trim(), selectedSnippet: snippet || null, timestamp: new Date().toISOString() });
+                    state.browserThreads[key].push({ role: "user", content: cleanPrompt, selectedSnippet: snippet || null, timestamp: new Date().toISOString() });
                     state.browserThreads[key].push({ role: "assistant", content: "Preview mode in browser. Install Alvor on your Daylight DC-1 and add your Gemini, Claude, or OpenAI key in ⚙ Settings for live streaming.", timestamp: new Date().toISOString() });
                     state.activeDrawer.isSending = false;
                     refreshDrawerInspector();
@@ -1729,8 +2030,55 @@
                 }
 
                 refreshDrawerInspector();
-                window.AlvorNative.sendDiscussMessage(reqId, dateKey, regionId, JSON.stringify(ctx), snippet, promptText.trim());
+                window.AlvorNative.sendDiscussMessage(reqId, dateKey, regionId, ctxJson, snippet, cleanPrompt);
                 setTimeout(() => renderDrawerMessages(), 40);
+            }
+
+            function renderSuggestionsModalBacklog() {
+                const items = loadSuggestionsList();
+                const toggleBtn = document.getElementById("suggestListToggleBtn");
+                const copyBtn = document.getElementById("copySuggestionsMdBtn");
+                const body = document.getElementById("suggestBacklogBody");
+                const listEl = document.getElementById("suggestBacklogList");
+
+                const openCount = items.filter(x => x.status !== "Built").length;
+                if (toggleBtn) {
+                    const arrow = state.suggestModal.listExpanded ? "▴" : "▾";
+                    toggleBtn.textContent = `${arrow} Logged Suggestions (${items.length}${openCount > 0 ? ` · ${openCount} Open` : ""})`;
+                }
+                if (copyBtn) copyBtn.disabled = items.length === 0;
+                if (body) body.classList.toggle("hidden", !state.suggestModal.listExpanded);
+                if (!listEl) return;
+
+                if (items.length === 0) {
+                    listEl.innerHTML = `<div class="text-xs text-[var(--ink-muted)] py-2">No suggestions logged yet.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = items.map(item => {
+                    const isBuilt = item.status === "Built";
+                    const ctxParts = [item.dateKey, item.regionId].filter(Boolean);
+                    return `
+                        <div class="p-3 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] space-y-1.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-0.5">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-full border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-muted)]">${escapeHtml(item.category)}</span>
+                                        ${ctxParts.length ? `<span class="font-mono-code text-[10px] text-[var(--ink-muted)]">${escapeHtml(ctxParts.join(" · "))}</span>` : ""}
+                                    </div>
+                                    <div class="text-xs font-medium ${isBuilt ? "line-through text-[var(--ink-muted)]" : "text-[var(--ink-primary)]"}">${escapeHtml(item.title)}</div>
+                                </div>
+                                <button type="button" onclick="window.app.toggleSuggestionStatus('${escapeHtml(item.id)}')"
+                                    class="px-2.5 py-1 rounded-full border text-[10.5px] font-mono-code shrink-0 cursor-pointer ${isBuilt
+                                        ? "border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)]"
+                                        : "border-[var(--rule-strong)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"}">
+                                    ${isBuilt ? "✓ Built" : "○ Open"}
+                                </button>
+                            </div>
+                            ${item.details ? `<div class="text-xs text-[var(--ink-secondary)] leading-relaxed whitespace-pre-line">${escapeHtml(item.details)}</div>` : ""}
+                        </div>
+                    `;
+                }).join("");
             }
 
             /* ---------------------------------------------------------------------
@@ -2095,6 +2443,7 @@
 
                 handleBackNavigation() {
                     const modals = [
+                        ["suggestModalBackdrop", () => this.closeSuggestModal()],
                         ["plateLightboxBackdrop", () => this.closePlateLightbox()],
                         ["onboardingModalBackdrop", () => this.closeOnboardingWizard()],
                         ["archiveModalBackdrop", () => this.closeArchiveModal()],
@@ -2112,10 +2461,15 @@
                 },
 
                 openDiscussDrawer(dateKey, regionId, quote = "") {
+                    const switchingThread = state.activeDrawer.dateKey !== dateKey || state.activeDrawer.regionId !== regionId;
                     state.activeDrawer.isOpen = true;
                     state.activeDrawer.dateKey = dateKey;
                     state.activeDrawer.regionId = regionId;
                     state.activeDrawer.pinnedSelection = quote || "";
+                    if (switchingThread) {
+                        state.activeDrawer.lastError = null;
+                        state.activeDrawer.lastTurn = null;
+                    }
                     refreshDrawerInspector();
                     renderDrawerMessages();
                     const bd = document.getElementById("discussDrawerBackdrop");
@@ -2160,6 +2514,8 @@
 
                 clearCurrentRegionThread() {
                     const { dateKey, regionId } = state.activeDrawer;
+                    state.activeDrawer.lastError = null;
+                    state.activeDrawer.lastTurn = null;
                     if (hasNative) window.AlvorNative.discardThread(dateKey, regionId);
                     else delete state.browserThreads[`${dateKey}__${regionId}`];
                     renderDrawerMessages();
@@ -2167,21 +2523,113 @@
                     showToast("Thread cleared");
                 },
 
+                retryLastDiscussTurn(modelOverride = "") {
+                    const { dateKey, regionId, lastTurn, isSending } = state.activeDrawer;
+                    if (!dateKey || !regionId || isSending) return;
+                    const msgs = Adapter.loadThread(dateKey, regionId);
+                    const lastUserMsg = [...msgs].reverse().find(m => m.role === "user");
+                    const fallbackPrompt = (lastTurn && lastTurn.promptText) || (lastUserMsg && lastUserMsg.content) || "";
+                    if (!fallbackPrompt) return;
+
+                    const snippet = (lastTurn && lastTurn.selectedSnippet) || (lastUserMsg && lastUserMsg.selectedSnippet) || "";
+                    const ctxJson = (lastTurn && lastTurn.contextJson) || JSON.stringify(buildSectionContextObject(dateKey, regionId));
+                    const reqId = `req-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+                    state.activeDrawer.isSending = true;
+                    state.activeDrawer.activeRequestId = reqId;
+                    state.activeDrawer.streamingText = "";
+                    state.activeDrawer.lastError = null;
+                    renderDrawerMessages();
+
+                    if (hasNative && window.AlvorNative.retryDiscussMessage) {
+                        window.AlvorNative.retryDiscussMessage(
+                            reqId,
+                            dateKey,
+                            regionId,
+                            ctxJson,
+                            snippet,
+                            fallbackPrompt,
+                            modelOverride || ""
+                        );
+                    } else if (hasNative) {
+                        window.AlvorNative.sendDiscussMessage(reqId, dateKey, regionId, ctxJson, snippet, fallbackPrompt);
+                    } else {
+                        state.activeDrawer.isSending = false;
+                        renderDrawerMessages();
+                    }
+                },
+
                 distillCurrentDrawerToBeyondThePage() {
                     const { dateKey, regionId } = state.activeDrawer;
+                    if (!dateKey || !regionId) return;
                     const btn = document.getElementById("distillSingleThreadBtn");
+                    const folioBefore = state.foliosByDate[dateKey];
+                    const hadExistingCard = Boolean((folioBefore?.beyondThePage || []).some(e => e.regionId === regionId));
+                    const hasNewTurns = hasNative && window.AlvorNative.hasUndistilledMessages
+                        ? Boolean(window.AlvorNative.hasUndistilledMessages(dateKey, regionId))
+                        : true;
+
+                    if (hasNative && !hasNewTurns && hadExistingCard) {
+                        const canonicalId = `btp-${dateKey}-${regionId}`;
+                        this.closeDiscussDrawer();
+                        renderFolio();
+                        const body = document.getElementById(`btp-body-${canonicalId}`);
+                        const chev = document.getElementById(`btp-chevron-${canonicalId}`);
+                        if (body && body.classList.contains("hidden")) {
+                            body.classList.remove("hidden");
+                            if (chev) chev.textContent = "▴ Fold";
+                        }
+                        showToast("Already distilled — summary is up to date");
+                        document.getElementById("beyondThePageSection")?.scrollIntoView({ behavior: "instant" });
+                        return;
+                    }
+
                     btn.disabled = true;
                     btn.textContent = "Distilling...";
                     setTimeout(() => {
                         try {
+                            const canonicalId = `btp-${dateKey}-${regionId}`;
                             if (hasNative) {
                                 const res = window.AlvorNative.distillThreadToLedger(dateKey, regionId);
                                 Adapter.reloadDate(dateKey);
                                 if (res && res !== "{}") {
                                     this.closeDiscussDrawer();
                                     renderFolio();
-                                    showToast("Saved to Beyond the Page");
+                                    const body = document.getElementById(`btp-body-${canonicalId}`);
+                                    const chev = document.getElementById(`btp-chevron-${canonicalId}`);
+                                    if (body && body.classList.contains("hidden")) {
+                                        body.classList.remove("hidden");
+                                        if (chev) chev.textContent = "▴ Fold";
+                                    }
+                                    showToast(hadExistingCard ? "Updated summary in Beyond the Page" : "Distilled summary saved to Beyond the Page");
                                     document.getElementById("beyondThePageSection")?.scrollIntoView({ behavior: "instant" });
+                                }
+                            } else if (folioBefore) {
+                                const msgs = Adapter.loadThread(dateKey, regionId);
+                                if (msgs.length > 0) {
+                                    const sec = (folioBefore.sections || []).find(s => s.sectionId === regionId);
+                                    const lastUser = [...msgs].reverse().find(m => m.role === "user")?.content || "";
+                                    const lastAsst = [...msgs].reverse().find(m => m.role === "assistant")?.content || "";
+                                    const compactSummary = (`Explored ${lastUser.slice(0, 90)}. ${lastAsst.slice(0, 180)}`).trim();
+                                    const entry = {
+                                        ledgerId: canonicalId,
+                                        regionId,
+                                        originBadge: sec?.eyebrow || "Colloquy",
+                                        selectedQuote: msgs.find(m => m.selectedSnippet)?.selectedSnippet || null,
+                                        coreThesis: (sec?.title || regionId).slice(0, 88),
+                                        distilledInsight: compactSummary,
+                                        turnCount: msgs.length,
+                                        linkedMarginNote: folioBefore.userState?.marginNotes?.[regionId] || null,
+                                        createdAt: new Date().toISOString(),
+                                        messages: []
+                                    };
+                                    folioBefore.beyondThePage = [
+                                        entry,
+                                        ...(folioBefore.beyondThePage || []).filter(e => e.regionId !== regionId && e.ledgerId !== canonicalId)
+                                    ];
+                                    this.closeDiscussDrawer();
+                                    renderFolio();
+                                    showToast(hadExistingCard ? "Updated summary in Beyond the Page" : "Distilled summary saved to Beyond the Page");
                                 }
                             }
                         } finally {
@@ -2195,21 +2643,28 @@
                     const dateKey = state.currentDateKey;
                     const folio = state.foliosByDate[dateKey];
                     if (!folio) return;
-                    const activeIds = (folio.sections || []).map(s => s.sectionId).filter(rid => Adapter.loadThread(dateKey, rid).length > 0);
-                    if (activeIds.length === 0) {
+                    const allActiveIds = (folio.sections || []).map(s => s.sectionId).filter(rid => Adapter.loadThread(dateKey, rid).length > 0);
+                    if (allActiveIds.length === 0) {
                         showToast("No active threads to distill yet");
+                        return;
+                    }
+                    const pendingIds = hasNative && window.AlvorNative.hasUndistilledMessages
+                        ? allActiveIds.filter(rid => Boolean(window.AlvorNative.hasUndistilledMessages(dateKey, rid)))
+                        : allActiveIds;
+                    if (pendingIds.length === 0) {
+                        showToast("All active threads are already distilled");
                         return;
                     }
                     const btn = document.getElementById("compileDayBtn");
                     btn.disabled = true;
-                    btn.textContent = `Distilling (${activeIds.length})...`;
+                    btn.textContent = `Distilling (${pendingIds.length})...`;
                     setTimeout(() => {
                         try {
                             if (hasNative) {
-                                for (const rid of activeIds) window.AlvorNative.distillThreadToLedger(dateKey, rid);
+                                for (const rid of pendingIds) window.AlvorNative.distillThreadToLedger(dateKey, rid);
                                 Adapter.reloadDate(dateKey);
                                 renderFolio();
-                                showToast(`Distilled ${activeIds.length} thread(s)`);
+                                showToast(`Distilled ${pendingIds.length} thread summary(ies)`);
                             }
                         } finally {
                             btn.disabled = false;
@@ -2224,7 +2679,7 @@
                     if (!body) return;
                     const hidden = body.classList.contains("hidden");
                     body.classList.toggle("hidden", !hidden);
-                    if (chev) chev.textContent = hidden ? "▴ Fold" : "▾ Read";
+                    if (chev) chev.textContent = hidden ? "▴ Fold" : "▾ Summary";
                 },
 
                 removeBtpEntry(dateKey, ledgerId) {
@@ -2337,19 +2792,146 @@
                     bd.classList.remove("flex");
                 },
 
-                generateNewFolioWithGemini() {
+                generateNewFolioWithGemini(modelOverride = "") {
                     if (!hasNative) {
                         showToast("Live edition synthesis runs inside the Android APK");
                         return;
                     }
                     const targetDate = document.getElementById("targetSynthesisDateInput")?.value || new Date().toISOString().slice(0, 10);
                     const directive = document.getElementById("customSynthesisDirective")?.value?.trim() || "";
+                    state.lastSynthesisAttempt = { dateKey: targetDate, customDirective: directive };
+                    state.lastSynthesisError = null;
+
                     const btn = document.getElementById("generateNewFolioBtn");
                     const msg = document.getElementById("synthesisProgressMsg");
                     btn.disabled = true;
-                    msg.classList.remove("hidden");
-                    msg.textContent = "Preparing your Alvor edition...";
-                    window.AlvorNative.generateDailyFolio(targetDate, true, directive);
+                    msg.className = "font-mono-code text-[11px] text-[var(--ink-secondary)] p-2.5 rounded-lg bg-[var(--bg-subtle)]";
+                    msg.textContent = modelOverride
+                        ? `Retrying edition synthesis with ${modelOverride}...`
+                        : "Preparing your Alvor edition...";
+                    if (window.AlvorNative.generateDailyFolioWithModel) {
+                        window.AlvorNative.generateDailyFolioWithModel(targetDate, true, directive, modelOverride || "");
+                    } else {
+                        window.AlvorNative.generateDailyFolio(targetDate, true, directive);
+                    }
+                },
+
+                retryGenerateFolio(modelOverride = "") {
+                    const prev = state.lastSynthesisAttempt;
+                    if (prev) {
+                        const dateEl = document.getElementById("targetSynthesisDateInput");
+                        const dirEl = document.getElementById("customSynthesisDirective");
+                        if (dateEl && prev.dateKey) dateEl.value = prev.dateKey;
+                        if (dirEl && typeof prev.customDirective === "string") dirEl.value = prev.customDirective;
+                    }
+                    this.generateNewFolioWithGemini(modelOverride || "");
+                },
+
+                /* --- Feature Suggestion Capture (`💡 Suggest a Feature`) --- */
+                openSuggestModal() {
+                    const boundDate = state.activeDrawer.isOpen && state.activeDrawer.dateKey
+                        ? state.activeDrawer.dateKey
+                        : state.currentDateKey;
+                    const boundRegion = state.activeDrawer.isOpen && state.activeDrawer.regionId
+                        ? state.activeDrawer.regionId
+                        : null;
+                    state.suggestModal.isOpen = true;
+                    state.suggestModal.boundDateKey = boundDate || null;
+                    state.suggestModal.boundRegionId = boundRegion || null;
+
+                    const catSelect = document.getElementById("suggestCategorySelect");
+                    if (catSelect && boundRegion) {
+                        catSelect.value = "Discuss & Context";
+                    }
+                    const badgeEl = document.getElementById("suggestContextBadge");
+                    if (badgeEl) {
+                        badgeEl.textContent = boundRegion
+                            ? `Context: ${boundDate} · ${boundRegion}`
+                            : `Context: ${boundDate || "current edition"}`;
+                    }
+                    renderSuggestionsModalBacklog();
+
+                    const modal = document.getElementById("suggestModalBackdrop");
+                    modal.classList.remove("hidden");
+                    modal.classList.add("flex");
+                    setTimeout(() => document.getElementById("suggestTitleInput")?.focus(), 20);
+                },
+
+                closeSuggestModal() {
+                    state.suggestModal.isOpen = false;
+                    const modal = document.getElementById("suggestModalBackdrop");
+                    modal.classList.add("hidden");
+                    modal.classList.remove("flex");
+                },
+
+                toggleSuggestionsBacklog() {
+                    state.suggestModal.listExpanded = !state.suggestModal.listExpanded;
+                    renderSuggestionsModalBacklog();
+                },
+
+                submitFeatureSuggestion(e) {
+                    e.preventDefault();
+                    const titleEl = document.getElementById("suggestTitleInput");
+                    const catEl = document.getElementById("suggestCategorySelect");
+                    const detailsEl = document.getElementById("suggestDetailsTextarea");
+                    const title = (titleEl?.value || "").trim();
+                    if (!title) return;
+
+                    persistSuggestionEntry({
+                        title,
+                        category: catEl?.value || "Reading & UI",
+                        details: (detailsEl?.value || "").trim(),
+                        status: "Open",
+                        dateKey: state.suggestModal.boundDateKey,
+                        regionId: state.suggestModal.boundRegionId
+                    });
+
+                    if (titleEl) titleEl.value = "";
+                    if (detailsEl) detailsEl.value = "";
+                    state.suggestModal.listExpanded = true;
+                    renderSuggestionsModalBacklog();
+                    updateStatusBadges();
+                    showToast("Feature suggestion saved to backlog");
+                },
+
+                toggleSuggestionStatus(id) {
+                    const items = loadSuggestionsList();
+                    const target = items.find(x => x.id === id);
+                    if (!target) return;
+                    const nextStatus = target.status === "Built" ? "Open" : "Built";
+                    persistSuggestionEntry({ ...target, status: nextStatus });
+                    renderSuggestionsModalBacklog();
+                    updateStatusBadges();
+                },
+
+                copyAllSuggestionsAsMarkdown() {
+                    const items = loadSuggestionsList();
+                    if (items.length === 0) {
+                        showToast("No feature suggestions logged yet");
+                        return;
+                    }
+                    const lines = [
+                        "# Alvor Feature Backlog",
+                        ""
+                    ];
+                    for (const item of items) {
+                        const check = item.status === "Built" ? "x" : " ";
+                        const ctx = [item.dateKey, item.regionId].filter(Boolean).join(" / ");
+                        lines.push(`- [${check}] **[${item.category}] ${item.title}**${ctx ? ` _(${ctx})_` : ""}`);
+                        if (item.details) {
+                            lines.push(`  - ${item.details.replace(/\n+/g, " ")}`);
+                        }
+                    }
+                    const markdown = lines.join("\n");
+                    window.__lastCopiedSuggestionsMarkdown = markdown;
+                    let copiedNative = false;
+                    if (hasNative && window.AlvorNative.copyToClipboard) {
+                        copiedNative = Boolean(window.AlvorNative.copyToClipboard(markdown));
+                    }
+                    if (!copiedNative && navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(markdown).catch(() => { });
+                    }
+                    showToast(`Copied ${items.length} suggestion(s) as Markdown`);
                 },
 
                 openArchiveModal() {

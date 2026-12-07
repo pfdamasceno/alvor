@@ -1,5 +1,8 @@
 package com.alvor.morning.bridge
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
@@ -8,6 +11,7 @@ import com.alvor.morning.ai.AiService
 import com.alvor.morning.data.AlvorRepository
 import com.alvor.morning.generator.MorningGeneratorRepository
 import com.alvor.morning.model.AlvorUserProfile
+import com.alvor.morning.model.ApiErrorPayload
 import com.alvor.morning.model.EditorialCharter
 import com.alvor.morning.settings.SecureSettingsManager
 import kotlinx.coroutines.CoroutineScope
@@ -46,16 +50,21 @@ class AlvorJsBridge(
     @JavascriptInterface
     fun getRuntimeStatusJson(): String {
         val profile = repo.loadUserProfile()
+        val openSuggestions = runCatching {
+            repo.listFeatureSuggestions().count { it.status == "Open" }
+        }.getOrDefault(0)
         return buildJsonObject {
             put("provider", settings.aiProvider)
             put("providerLabel", settings.providerDisplayName())
             put("hasApiKey", settings.hasApiKey())
             put("model", settings.activeModel)
+            put("fallbackModel", settings.fallbackModelForProvider())
             put("allowWebSearch", settings.allowWebSearch)
             put("morningSchedule", settings.morningScheduleEnabled)
             put("eveningSchedule", settings.eveningRollupEnabled)
             put("isProfileConfigured", profile.isConfigured)
             put("artSourceMode", profile.artSourceMode)
+            put("openSuggestionCount", openSuggestions)
             putJsonObject("configuredProviders") {
                 put("gemini", settings.hasApiKey(SecureSettingsManager.PROVIDER_GEMINI))
                 put("anthropic", settings.hasApiKey(SecureSettingsManager.PROVIDER_ANTHROPIC))
@@ -193,7 +202,30 @@ class AlvorJsBridge(
         return repo.compactJson.encodeToString(repo.computeTopicWeights())
     }
 
-    // --- Region-Bound Chat & Beyond-the-Page Distillation ---
+    // --- Feature Suggestion Capture (`💡 Suggest a Feature`) ---
+
+    @JavascriptInterface
+    fun saveFeatureSuggestion(jsonString: String): String {
+        return repo.saveFeatureSuggestionFromJson(jsonString)
+    }
+
+    @JavascriptInterface
+    fun listFeatureSuggestions(): String {
+        return repo.listFeatureSuggestionsJson()
+    }
+
+    @JavascriptInterface
+    fun copyToClipboard(text: String): Boolean {
+        return try {
+            val cm = webView.context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("Alvor Feature Backlog", text))
+            cm != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    // --- Region-Bound Chat, Retry / Fallback Recovery & Concise Deduplicated Distillation ---
 
     @JavascriptInterface
     fun loadThread(dateKey: String, regionId: String): String {
@@ -230,8 +262,9 @@ class AlvorJsBridge(
                 liveMarginNote = marginNote,
                 selectedText = selectedText,
                 historyIncludingLatestUserTurn = history,
+                modelOverride = null,
                 onDelta = { delta ->
-                    emitStreamChunk(requestId, delta, isDone = false, sourcesJson = "[]", errorMsg = null)
+                    emitStreamChunk(requestId, delta, isDone = false, sourcesJson = "[]", errorPayload = null)
                 },
                 onComplete = { fullText, sources ->
                     repo.appendChatMessage(
@@ -243,19 +276,95 @@ class AlvorJsBridge(
                         sources = sources
                     )
                     val srcJson = repo.compactJson.encodeToString(sources)
-                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = srcJson, errorMsg = null)
+                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = srcJson, errorPayload = null)
                 },
-                onError = { err ->
-                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = "[]", errorMsg = err)
+                onError = { errPayload ->
+                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = "[]", errorPayload = errPayload)
+                }
+            )
+        }
+    }
+
+    /**
+     * Retries the latest failed user turn in `✦ Discuss` without appending a duplicate user bubble in SQLite.
+     * Supports an optional `modelOverride` (e.g., `gemini-3.5-flash-lite`, `claude-haiku-5-5`, `gpt-6-luna`).
+     */
+    @JavascriptInterface
+    fun retryDiscussMessage(
+        requestId: String,
+        dateKey: String,
+        regionId: String,
+        contextPayloadJson: String,
+        selectedText: String,
+        fallbackUserMessage: String,
+        modelOverride: String
+    ) {
+        scope.launch(Dispatchers.IO) {
+            var history = repo.getActiveThreadMessages(dateKey, regionId)
+            val cleanFallback = fallbackUserMessage.trim()
+            if ((history.isEmpty() || history.last().role != "user") && cleanFallback.isNotEmpty()) {
+                repo.appendChatMessage(
+                    dateKey = dateKey,
+                    regionId = regionId,
+                    role = "user",
+                    content = cleanFallback,
+                    selectedSnippet = selectedText.takeIf { it.isNotBlank() }
+                )
+                history = repo.getActiveThreadMessages(dateKey, regionId)
+            }
+            if (history.isEmpty()) return@launch
+
+            val marginNote = repo.getMarginNoteText(dateKey, regionId)
+            val effectiveSnippet = selectedText.ifBlank { history.last().selectedSnippet.orEmpty() }
+            val chosenOverride = modelOverride.trim().takeIf { it.isNotBlank() }
+
+            aiService.streamRegionColloquy(
+                dateKey = dateKey,
+                regionId = regionId,
+                contextPayloadJson = contextPayloadJson,
+                liveMarginNote = marginNote,
+                selectedText = effectiveSnippet,
+                historyIncludingLatestUserTurn = history,
+                modelOverride = chosenOverride,
+                onDelta = { delta ->
+                    emitStreamChunk(requestId, delta, isDone = false, sourcesJson = "[]", errorPayload = null)
+                },
+                onComplete = { fullText, sources ->
+                    repo.appendChatMessage(
+                        dateKey = dateKey,
+                        regionId = regionId,
+                        role = "assistant",
+                        content = fullText,
+                        selectedSnippet = null,
+                        sources = sources
+                    )
+                    val srcJson = repo.compactJson.encodeToString(sources)
+                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = srcJson, errorPayload = null)
+                },
+                onError = { errPayload ->
+                    emitStreamChunk(requestId, "", isDone = true, sourcesJson = "[]", errorPayload = errPayload)
                 }
             )
         }
     }
 
     @JavascriptInterface
+    fun hasUndistilledMessages(dateKey: String, regionId: String): Boolean {
+        return repo.hasUndistilledMessages(dateKey, regionId)
+    }
+
+    @JavascriptInterface
     fun distillThreadToLedger(dateKey: String, regionId: String): String {
         val msgs = repo.getActiveThreadMessages(dateKey, regionId)
         if (msgs.isEmpty()) return "{}"
+
+        // Skip redundant LLM synthesis and avoid duplicate entries when no new turns were added
+        if (!repo.hasUndistilledMessages(dateKey, regionId)) {
+            repo.getExistingLedgerEntryForRegion(dateKey, regionId)?.let { existing ->
+                return repo.json.encodeToString(existing)
+            }
+        }
+
         val folio = repo.loadFolio(dateKey)
         val sec = folio?.sections?.firstOrNull { it.sectionId == regionId }
         val note = repo.getMarginNoteText(dateKey, regionId)
@@ -268,7 +377,7 @@ class AlvorJsBridge(
             messages = msgs
         )
         repo.saveLedgerEntry(dateKey, entry)
-        return repo.json.encodeToString(entry)
+        return repo.json.encodeToString(entry.copy(messages = emptyList()))
     }
 
     @JavascriptInterface
@@ -281,21 +390,35 @@ class AlvorJsBridge(
         repo.deleteLedgerEntry(dateKey, ledgerId)
     }
 
-    // --- Live Morning Edition Generator ---
+    // --- Live Morning Edition Generator (with Retry / Fallback Model Support) ---
 
     @JavascriptInterface
     fun generateDailyFolio(dateKey: String, forceRefresh: Boolean, customDirective: String) {
+        generateDailyFolioWithModel(dateKey, forceRefresh, customDirective, "")
+    }
+
+    @JavascriptInterface
+    fun generateDailyFolioWithModel(
+        dateKey: String,
+        forceRefresh: Boolean,
+        customDirective: String,
+        modelOverride: String
+    ) {
+        val chosenOverride = modelOverride.trim().takeIf { it.isNotBlank() }
+        val activeModel = chosenOverride ?: settings.activeModel
         scope.launch(Dispatchers.IO) {
             try {
                 generator.generateDailyFolio(
                     requestedDateKey = dateKey,
                     forceRefresh = forceRefresh,
-                    customDirective = customDirective
+                    customDirective = customDirective,
+                    modelOverride = chosenOverride
                 ) { stage, message, completedJson ->
-                    emitGenerationStatus(stage, message, completedJson)
+                    emitGenerationStatus(stage, message, completedJson, null)
                 }
             } catch (e: Exception) {
-                emitGenerationStatus("error", aiService.sanitizeError(e.message ?: "Synthesis failed."), null)
+                val classified = aiService.classifyException(e, activeModel)
+                emitGenerationStatus("error", classified.message, null, classified)
             }
         }
     }
@@ -307,14 +430,28 @@ class AlvorJsBridge(
 
     // --- Main-Thread JS Event Dispatchers ---
 
-    private fun emitStreamChunk(requestId: String, delta: String, isDone: Boolean, sourcesJson: String, errorMsg: String?) {
-        val script = "if(window.onAlvorStreamChunk){window.onAlvorStreamChunk(${js(requestId)},${js(delta)},$isDone,${js(sourcesJson)},${errJs(errorMsg)});}"
+    private fun emitStreamChunk(
+        requestId: String,
+        delta: String,
+        isDone: Boolean,
+        sourcesJson: String,
+        errorPayload: ApiErrorPayload?
+    ) {
+        val errMsgArg = errJs(errorPayload?.message)
+        val errObjArg = if (errorPayload == null) "null" else repo.compactJson.encodeToString(errorPayload)
+        val script = "if(window.onAlvorStreamChunk){window.onAlvorStreamChunk(${js(requestId)},${js(delta)},$isDone,${js(sourcesJson)},$errMsgArg,$errObjArg);}"
         mainHandler.post { webView.evaluateJavascript(script, null) }
     }
 
-    private fun emitGenerationStatus(stage: String, message: String, completedJson: String?) {
+    private fun emitGenerationStatus(
+        stage: String,
+        message: String,
+        completedJson: String?,
+        errorPayload: ApiErrorPayload?
+    ) {
         val folioArg = if (completedJson == null) "null" else js(completedJson)
-        val script = "if(window.onAlvorGenerationStatus){window.onAlvorGenerationStatus(${js(stage)},${js(message)},$folioArg);}"
+        val errObjArg = if (errorPayload == null) "null" else repo.compactJson.encodeToString(errorPayload)
+        val script = "if(window.onAlvorGenerationStatus){window.onAlvorGenerationStatus(${js(stage)},${js(message)},$folioArg,$errObjArg);}"
         mainHandler.post { webView.evaluateJavascript(script, null) }
     }
 
