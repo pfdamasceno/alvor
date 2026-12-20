@@ -19,8 +19,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 class AlvorJsBridge(
@@ -53,6 +55,9 @@ class AlvorJsBridge(
         val openSuggestions = runCatching {
             repo.listFeatureSuggestions().count { it.status == "Open" }
         }.getOrDefault(0)
+        val activeSparks = runCatching {
+            repo.listSparkSeeds().count { it.status == "Active" }
+        }.getOrDefault(0)
         return buildJsonObject {
             put("provider", settings.aiProvider)
             put("providerLabel", settings.providerDisplayName())
@@ -64,7 +69,13 @@ class AlvorJsBridge(
             put("eveningSchedule", settings.eveningRollupEnabled)
             put("isProfileConfigured", profile.isConfigured)
             put("artSourceMode", profile.artSourceMode)
+            put("explorationMode", profile.explorationMode)
+            put("reachOutsideBookshelf", profile.reachOutsideBookshelf)
+            put("locationZip", profile.locationZip)
+            put("locationDisplayName", profile.locationDisplayName)
+            put("tempUnit", profile.tempUnit)
             put("openSuggestionCount", openSuggestions)
+            put("activeSparkCount", activeSparks)
             putJsonObject("configuredProviders") {
                 put("gemini", settings.hasApiKey(SecureSettingsManager.PROVIDER_GEMINI))
                 put("anthropic", settings.hasApiKey(SecureSettingsManager.PROVIDER_ANTHROPIC))
@@ -91,9 +102,6 @@ class AlvorJsBridge(
         }
     }
 
-    /**
-     * Legacy/convenience one-way write: auto-detects provider from key prefix if recognizable.
-     */
     @JavascriptInterface
     fun saveApiKeyOneWay(rawKey: String) {
         val trimmed = rawKey.trim()
@@ -109,7 +117,7 @@ class AlvorJsBridge(
         settings.allowWebSearch = enabled
     }
 
-    // --- 4-Step User Profile ---
+    // --- 4-Step User Profile + Exploration Settings ---
 
     @JavascriptInterface
     fun getUserProfileJson(): String {
@@ -123,7 +131,111 @@ class AlvorJsBridge(
         }.getOrElse { repo.loadUserProfile() }
         val configured = parsed.copy(isConfigured = true)
         repo.saveUserProfile(configured)
-        return repo.json.encodeToString(configured)
+        return repo.json.encodeToString(repo.loadUserProfile())
+    }
+
+    @JavascriptInterface
+    fun setExplorationSettings(mode: String, reachOutsideShelf: Boolean): String {
+        val cleanMode = mode.trim().lowercase().takeIf { it in setOf("focused", "balanced", "adventurous") } ?: "balanced"
+        val updated = repo.loadUserProfile().copy(
+            explorationMode = cleanMode,
+            reachOutsideBookshelf = reachOutsideShelf
+        )
+        repo.saveUserProfile(updated)
+        return repo.json.encodeToString(repo.loadUserProfile())
+    }
+
+    // --- Quiet Masthead Weather (ZIP / Postal Code) ---
+
+    @JavascriptInterface
+    fun getCachedWeatherJson(): String {
+        val profile = repo.loadUserProfile()
+        if (profile.locationZip.isBlank()) return "{}"
+        val cached = repo.loadCachedWeather(profile.locationZip, profile.tempUnit, allowStale = true)
+            ?: return "{}"
+        return repo.compactJson.encodeToString(cached)
+    }
+
+    @JavascriptInterface
+    fun saveZipAndFetchWeather(zipCode: String, tempUnit: String, forceRefresh: Boolean) {
+        val cleanZip = zipCode.trim()
+        val cleanUnit = if (tempUnit.trim().equals("C", ignoreCase = true)) "C" else "F"
+        val current = repo.loadUserProfile()
+        val zipChanged = current.locationZip.trim() != cleanZip
+
+        val updatedProfile = if (cleanZip.isEmpty()) {
+            current.copy(
+                locationZip = "",
+                locationDisplayName = "",
+                locationLatitude = null,
+                locationLongitude = null,
+                tempUnit = cleanUnit
+            )
+        } else if (zipChanged) {
+            current.copy(
+                locationZip = cleanZip,
+                locationDisplayName = "",
+                locationLatitude = null,
+                locationLongitude = null,
+                tempUnit = cleanUnit
+            )
+        } else {
+            current.copy(tempUnit = cleanUnit)
+        }
+        repo.saveUserProfile(updatedProfile)
+
+        if (cleanZip.isEmpty()) {
+            emitWeatherUpdated(null, null)
+            return
+        }
+
+        scope.launch(Dispatchers.IO) {
+            val snap = generator.fetchCurrentWeather(forceRefresh = forceRefresh || zipChanged)
+            if (snap != null) {
+                emitWeatherUpdated(repo.compactJson.encodeToString(snap), null)
+            } else {
+                emitWeatherUpdated(null, "Could not resolve weather for \"$cleanZip\". Check ZIP code or network.")
+            }
+        }
+    }
+
+    // --- Spark & Exposure Ledgers ---
+
+    @JavascriptInterface
+    fun listSparkSeeds(): String {
+        return repo.listSparkSeedsJson()
+    }
+
+    @JavascriptInterface
+    fun saveSparkSeed(jsonString: String): String {
+        return repo.saveSparkSeedFromJson(jsonString)
+    }
+
+    @JavascriptInterface
+    fun deleteSparkSeed(id: String): String {
+        return repo.deleteSparkSeed(id)
+    }
+
+    @JavascriptInterface
+    fun getExposureSummaryJson(): String {
+        val all = repo.listExposureHistory()
+        return buildJsonObject {
+            put("totalCount", all.size)
+            put("imageCount", all.count { it.kind == "image" })
+            put("articleCount", all.count { it.kind == "article" })
+            put("quoteCount", all.count { it.kind == "quote" })
+            put("bookCount", all.count { it.kind == "book" })
+            putJsonArray("recent") {
+                all.take(24).forEach { rec ->
+                    addJsonObject {
+                        put("kind", rec.kind)
+                        put("title", rec.titleOrPreview)
+                        put("source", rec.creatorOrSource)
+                        put("dateKey", rec.dateKey)
+                    }
+                }
+            }
+        }.toString()
     }
 
     // --- Bookshelf Photo Spine Scanner ---
@@ -285,10 +397,6 @@ class AlvorJsBridge(
         }
     }
 
-    /**
-     * Retries the latest failed user turn in `✦ Discuss` without appending a duplicate user bubble in SQLite.
-     * Supports an optional `modelOverride` (e.g., `gemini-3.5-flash-lite`, `claude-haiku-5-5`, `gpt-6-luna`).
-     */
     @JavascriptInterface
     fun retryDiscussMessage(
         requestId: String,
@@ -358,7 +466,6 @@ class AlvorJsBridge(
         val msgs = repo.getActiveThreadMessages(dateKey, regionId)
         if (msgs.isEmpty()) return "{}"
 
-        // Skip redundant LLM synthesis and avoid duplicate entries when no new turns were added
         if (!repo.hasUndistilledMessages(dateKey, regionId)) {
             repo.getExistingLedgerEntryForRegion(dateKey, regionId)?.let { existing ->
                 return repo.json.encodeToString(existing)
@@ -452,6 +559,12 @@ class AlvorJsBridge(
         val folioArg = if (completedJson == null) "null" else js(completedJson)
         val errObjArg = if (errorPayload == null) "null" else repo.compactJson.encodeToString(errorPayload)
         val script = "if(window.onAlvorGenerationStatus){window.onAlvorGenerationStatus(${js(stage)},${js(message)},$folioArg,$errObjArg);}"
+        mainHandler.post { webView.evaluateJavascript(script, null) }
+    }
+
+    private fun emitWeatherUpdated(snapshotJson: String?, errorMsg: String?) {
+        val snapArg = if (snapshotJson == null) "null" else js(snapshotJson)
+        val script = "if(window.onAlvorWeatherUpdated){window.onAlvorWeatherUpdated($snapArg,${errJs(errorMsg)});}"
         mainHandler.post { webView.evaluateJavascript(script, null) }
     }
 

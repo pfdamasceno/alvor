@@ -2,6 +2,27 @@
 
 All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
 
+## [0.2.3] — 2026-12-20
+### Added
+- **Anti-Repetition Exposure Ledger (`exposure_history` / Room v3 `MIGRATION_2_3`):**
+  - Automatically backfills all previously saved editions on upgrade and records every image, paper/essay, book, quote, and upvoted narrow subtopic.
+  - Performs zero-token all-time filtering in Kotlin across **3 public-domain art archives** (**Art Institute of Chicago IIIF 1686px**, **The Met Open Access**, and **40-wide offset Wikimedia Commons facets**) and **3 live scholarly/essay feeds** (**arXiv**, **PubMed**, and **OpenAlex**), plus artist/author cool-down windows and a compact rolling prompt block.
+- **Spark & Curiosity Ledger (`spark_seeds`) + Off-Shelf Book Discovery:**
+  - Added a persistent **Spark Ledger** for Books of Interest, curiosity topics, and 1-tap **`+ Spark`** captures from `Bookshelf` cards, `✦ Discuss`, and `Beyond the Page`, rotated via Least-Recently-Used (LRU) selection.
+  - Added active **off-shelf book discovery** via **OpenLibrary** (configurable in `✦ Compose` alongside a **Focused / Balanced / Adventurous** exploration dial) so Alvor introduces fresh books and authors outside your listed shelf.
+- **Quiet Location-Tailored Weather Masthead (ZIP / Postal Code):**
+  - Added an understated monochrome morning weather line in the masthead (`City · Temp · Condition · High/Low · Dawn`) powered by zero-permission ZIP/postal geocoding and **Open-Meteo** (`°F` / `°C`), configurable inline from the masthead, in `Tailor`, or in `⚙ Settings`.
+
+### Fixed
+- **Damped Upvotes (No More "Upvote as Gospel" Next-Day Cloning):**
+  - Replaced unbounded linear tag sums with 14-day exponentially decayed, `tanh`-saturated affinities (`[-3.0, +3.0]`), an immediate narrow-subtopic cool-down when upvoting, asymmetric `👎` exclusions vs. `👍` quality-compass framing, and an insulated daily Spark/Exploration slot.
+- **Clean Vote State When Recreating Today's Brief:**
+  - Regenerating an edition (`forceRefresh = true`) now archives prior active card vote bindings for that date (and verifies section title continuity) so recreated pages never come pre-populated with old `👍`/`👎` highlights while keeping your *"Why"* history intact.
+- **Distinct Masthead Quote vs. Body Text:**
+  - Enforced disjoint source allocation and a deterministic post-generation n-gram/author overlap guard (`ensureDistinctMastheadQuote`) so the quote beneath today's date never duplicates quotes or sources in the main sections.
+
+---
+
 ## [0.2.2] — 2026-12-06
 ### Added
 - **Transient API Error Recovery (`↻ Try Again` & `↻ Try Fallback Model`):**

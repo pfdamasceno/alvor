@@ -226,11 +226,34 @@
 
         <!-- Calm, Understated Masthead -->
         <header class="pb-7 border-b border-[var(--rule-hairline)]">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--ink-muted)]"
                     id="folioEditionLabel"></div>
                 <span id="persistenceStatusBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
             </div>
+
+            <!-- Quiet Location-Tailored Weather Line & Inline ZIP Prompt -->
+            <div id="quietWeatherMount" class="mt-1.5 font-mono-code text-[11px] text-[var(--ink-muted)]"></div>
+            <form id="quietWeatherEditor" onsubmit="window.app.saveMastheadZip(event)"
+                class="hidden mt-2 p-2.5 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] flex flex-wrap items-center gap-2 font-sans-ui text-xs">
+                <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">ZIP / Postal:</span>
+                <input type="text" id="mastheadZipInput" placeholder="e.g. 94107"
+                    class="w-28 sm:w-36 px-2.5 py-1 rounded-lg border border-[var(--rule-strong)] bg-[var(--bg-canvas)] font-mono-code text-xs text-[var(--ink-primary)] focus:outline-none" />
+                <div class="inline-flex rounded-full border border-[var(--rule-hairline)] p-0.5 font-mono-code text-[10.5px]">
+                    <button type="button" id="mastheadUnitF" onclick="window.app.selectMastheadTempUnit('F')"
+                        class="px-2 py-0.5 rounded-full cursor-pointer">°F</button>
+                    <button type="button" id="mastheadUnitC" onclick="window.app.selectMastheadTempUnit('C')"
+                        class="px-2 py-0.5 rounded-full cursor-pointer">°C</button>
+                </div>
+                <button type="submit" id="mastheadZipSaveBtn"
+                    class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer">
+                    Save
+                </button>
+                <button type="button" onclick="window.app.toggleMastheadZipEditor(false)"
+                    class="px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] text-[11px] text-[var(--ink-muted)] cursor-pointer">
+                    Cancel
+                </button>
+            </form>
 
             <h1 id="folioDateHeadline"
                 class="font-serif-ed text-[24px] sm:text-[27px] font-normal tracking-tight text-[var(--ink-primary)] mt-1.5 leading-snug">
@@ -396,7 +419,13 @@
                         <span id="contextInspectorToggleLabel">▸ View bound context</span>
                     </button>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" id="drawerAddSparkBtn"
+                            onclick="window.app.sparkFromCurrentDrawer()"
+                            class="px-2.5 py-1 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs font-medium text-[var(--ink-primary)] cursor-pointer"
+                            title="Save this idea or book tangent to your Spark Ledger for future mornings">
+                            + Spark
+                        </button>
                         <button type="button" id="distillSingleThreadBtn"
                             onclick="window.app.distillCurrentDrawerToBeyondThePage()"
                             class="px-3 py-1 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer disabled:opacity-35">
@@ -492,6 +521,80 @@
                     <div id="synthesisProgressMsg"
                         class="hidden font-mono-code text-[11px] text-[var(--ink-secondary)] p-2.5 rounded-lg bg-[var(--bg-subtle)]">
                     </div>
+                </div>
+
+                <!-- Exploration Dial & Off-Shelf Discovery -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                            Exploration &amp; Book Discovery
+                        </span>
+                        <span class="font-mono-code text-[10px] text-[var(--ink-muted)]">Anti-bubble</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 text-xs" id="explorationModeButtons">
+                        <button type="button" onclick="window.app.updateExplorationMode('focused')" id="exp-btn-focused"
+                            class="py-1.5 px-2 rounded-lg border cursor-pointer text-center">Focused</button>
+                        <button type="button" onclick="window.app.updateExplorationMode('balanced')" id="exp-btn-balanced"
+                            class="py-1.5 px-2 rounded-lg border cursor-pointer text-center">Balanced</button>
+                        <button type="button" onclick="window.app.updateExplorationMode('adventurous')" id="exp-btn-adventurous"
+                            class="py-1.5 px-2 rounded-lg border cursor-pointer text-center">Adventurous</button>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs text-[var(--ink-primary)] cursor-pointer pt-0.5">
+                        <input type="checkbox" id="reachOutsideShelfCheckbox"
+                            onchange="window.app.toggleReachOutsideBookshelf(this.checked)"
+                            class="accent-black w-3.5 h-3.5" />
+                        <span>Reach outside my bookshelf to introduce new books &amp; authors</span>
+                    </label>
+                </div>
+
+                <!-- Ledger 2: Spark & Curiosity Ledger (Books of Interest & New Directions) -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                                Spark Ledger · Books &amp; New Directions
+                            </div>
+                            <div class="text-[11px] text-[var(--ink-muted)] mt-0.5">
+                                Rotated via least-recently-used selection to spark fresh mornings.
+                            </div>
+                        </div>
+                        <span id="sparkLedgerCountBadge" class="font-mono-code text-[10.5px] text-[var(--ink-muted)] shrink-0"></span>
+                    </div>
+
+                    <form onsubmit="window.app.submitSparkSeedForm(event)" class="space-y-2">
+                        <div class="flex gap-1.5">
+                            <select id="sparkKindSelect"
+                                class="px-2.5 py-1.5 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none">
+                                <option value="book">Book</option>
+                                <option value="topic">Topic</option>
+                            </select>
+                            <input type="text" id="sparkTitleInput" required
+                                placeholder="Book of interest or curiosity tangent..."
+                                class="flex-1 px-3 py-1.5 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none" />
+                        </div>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="sparkContextInput"
+                                placeholder="Author or brief angle (optional)"
+                                class="flex-1 px-3 py-1.5 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none" />
+                            <button type="submit" id="sparkAddSubmitBtn"
+                                class="px-3.5 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer shrink-0">
+                                + Add Spark
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="sparkSeedsList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+                </div>
+
+                <!-- Ledger 1: Anti-Repetition Exposure Ledger Inspector -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-2.5">
+                    <button type="button" onclick="window.app.toggleExposureInspector()"
+                        class="w-full flex items-center justify-between text-left cursor-pointer">
+                        <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]"
+                            id="exposureToggleLabel">▸ Anti-Repetition Ledger</span>
+                        <span id="exposureStatsBadge" class="font-mono-code text-[10.5px] text-[var(--ink-secondary)]"></span>
+                    </button>
+                    <div id="exposureInspectorBody" class="hidden pt-1 space-y-1.5 max-h-44 overflow-y-auto text-[11px] font-mono-code text-[var(--ink-secondary)]"></div>
                 </div>
 
                 <!-- Living Editorial Charter Inspector -->
@@ -794,7 +897,13 @@
                     allowWebSearch: false,
                     isProfileConfigured: false,
                     artSourceMode: "auto",
+                    explorationMode: "balanced",
+                    reachOutsideBookshelf: true,
+                    locationZip: "",
+                    locationDisplayName: "",
+                    tempUnit: "F",
                     openSuggestionCount: 0,
+                    activeSparkCount: 0,
                     configuredProviders: { gemini: false, anthropic: false, openai: false, openrouter: false }
                 },
                 profile: {
@@ -804,10 +913,15 @@
                     artSourceMode: "auto",
                     readingFormats: ["papers", "book_reviews"],
                     readingTopicsPrompt: "",
+                    explorationMode: "balanced",
                     bookshelfList: "",
                     bookshelfQuoteStyle: "section",
+                    reachOutsideBookshelf: true,
                     bodyPracticeTypes: ["meditation", "yoga"],
-                    bodyPracticeNotes: ""
+                    bodyPracticeNotes: "",
+                    locationZip: "",
+                    locationDisplayName: "",
+                    tempUnit: "F"
                 },
                 charter: {
                     mastheadSubheadMode: "quote",
@@ -849,6 +963,13 @@
                     listExpanded: false,
                     items: []
                 },
+                liveWeather: null,
+                weatherEditorOpen: false,
+                weatherDraftUnit: "F",
+                weatherLoading: false,
+                weatherError: null,
+                sparkSeeds: [],
+                exposureInspectorOpen: false,
                 browserThreads: {},
                 lightboxZoomed: false,
                 marginSaveTimers: {},
@@ -879,6 +1000,19 @@
                                 const raw = window.AlvorNative.loadFolio(dk);
                                 if (raw && raw !== "{}") state.foliosByDate[dk] = JSON.parse(raw);
                             }
+                            if (window.AlvorNative.getCachedWeatherJson) {
+                                const wRaw = window.AlvorNative.getCachedWeatherJson();
+                                if (wRaw && wRaw !== "{}") state.liveWeather = JSON.parse(wRaw);
+                            }
+                            if (window.AlvorNative.listSparkSeeds) {
+                                state.sparkSeeds = JSON.parse(window.AlvorNative.listSparkSeeds() || "[]");
+                            }
+                            if ((state.profile.locationZip || "").trim()) {
+                                state.weatherDraftUnit = state.profile.tempUnit || "F";
+                                if (window.AlvorNative.saveZipAndFetchWeather) {
+                                    window.AlvorNative.saveZipAndFetchWeather(state.profile.locationZip, state.profile.tempUnit || "F", false);
+                                }
+                            }
                         } catch (e) {
                             console.warn("Native init warning", e);
                         }
@@ -893,9 +1027,11 @@
                                 state.foliosByDate["welcome"] = wf;
                             }
                             const saved = JSON.parse(localStorage.getItem(BROWSER_STATE_KEY) || "null");
-                            if (saved?.profile) state.profile = saved.profile;
+                            if (saved?.profile) state.profile = { ...state.profile, ...saved.profile };
                             if (saved?.charter) state.charter = saved.charter;
                             if (saved?.foliosByDate) Object.assign(state.foliosByDate, saved.foliosByDate);
+                            if (saved?.liveWeather) state.liveWeather = saved.liveWeather;
+                            if (saved?.sparkSeeds) state.sparkSeeds = saved.sparkSeeds;
                         } catch (_) { }
                         state.availableDates = Object.keys(state.foliosByDate);
                     }
@@ -936,6 +1072,128 @@
             };
 
             const BROWSER_SUGGESTIONS_KEY = "alvor_browser_suggestions_v1";
+            const BROWSER_SPARKS_KEY = "alvor_browser_sparks_v1";
+
+            function loadSparkSeedsList() {
+                if (hasNative && window.AlvorNative.listSparkSeeds) {
+                    try {
+                        state.sparkSeeds = JSON.parse(window.AlvorNative.listSparkSeeds() || "[]");
+                        return state.sparkSeeds;
+                    } catch (_) {
+                        return state.sparkSeeds || [];
+                    }
+                }
+                try {
+                    const raw = localStorage.getItem(BROWSER_SPARKS_KEY);
+                    if (raw) state.sparkSeeds = JSON.parse(raw);
+                } catch (_) { }
+                return state.sparkSeeds || [];
+            }
+
+            function saveSparkSeedEntry(seedObj) {
+                if (hasNative && window.AlvorNative.saveSparkSeed) {
+                    try {
+                        state.sparkSeeds = JSON.parse(window.AlvorNative.saveSparkSeed(JSON.stringify(seedObj)) || "[]");
+                        return state.sparkSeeds;
+                    } catch (_) { }
+                }
+                const list = [...loadSparkSeedsList()];
+                const cleanTitle = (seedObj.title || "").trim();
+                if (!cleanTitle) return list;
+                const kind = seedObj.kind || "book";
+                const detId = seedObj.id || `spark-${kind}-${cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
+                const item = {
+                    id: detId,
+                    kind,
+                    title: cleanTitle,
+                    creatorOrContext: (seedObj.creatorOrContext || "").trim(),
+                    sourceOrigin: seedObj.sourceOrigin || "manual",
+                    status: "Active",
+                    timesSparked: 0,
+                    lastSparkedDate: null,
+                    createdAt: new Date().toISOString()
+                };
+                const idx = list.findIndex(x => x.id === detId);
+                if (idx >= 0) list[idx] = item;
+                else list.unshift(item);
+                state.sparkSeeds = list;
+                try { localStorage.setItem(BROWSER_SPARKS_KEY, JSON.stringify(list)); } catch (_) { }
+                return list;
+            }
+
+            function removeSparkSeedEntry(id) {
+                if (hasNative && window.AlvorNative.deleteSparkSeed) {
+                    try {
+                        state.sparkSeeds = JSON.parse(window.AlvorNative.deleteSparkSeed(id) || "[]");
+                        return state.sparkSeeds;
+                    } catch (_) { }
+                }
+                state.sparkSeeds = loadSparkSeedsList().filter(x => x.id !== id);
+                try { localStorage.setItem(BROWSER_SPARKS_KEY, JSON.stringify(state.sparkSeeds)); } catch (_) { }
+                return state.sparkSeeds;
+            }
+
+            async function fetchBrowserPreviewWeather(zip, unit) {
+                const cleanZip = (zip || "").trim();
+                if (!cleanZip) return null;
+                let lat = null, lon = null, label = cleanZip;
+                if (/^\d{5}(-\d{4})?$/.test(cleanZip)) {
+                    const r = await fetch(`https://api.zippopotam.us/us/${cleanZip.slice(0, 5)}`);
+                    if (r.ok) {
+                        const j = await r.json();
+                        const p = j.places?.[0];
+                        if (p) {
+                            lat = parseFloat(p.latitude);
+                            lon = parseFloat(p.longitude);
+                            label = `${p["place name"]}, ${p["state abbreviation"]}`;
+                        }
+                    }
+                }
+                if (lat === null || lon === null) {
+                    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cleanZip)}&count=1&language=en&format=json`);
+                    if (r.ok) {
+                        const j = await r.json();
+                        const g = j.results?.[0];
+                        if (g) {
+                            lat = g.latitude;
+                            lon = g.longitude;
+                            label = g.admin1 ? `${g.name}, ${g.admin1}` : g.name;
+                        }
+                    }
+                }
+                if (lat === null || lon === null) return null;
+                const uParam = unit === "C" ? "celsius" : "fahrenheit";
+                const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise&temperature_unit=${uParam}&timezone=auto&forecast_days=1`);
+                if (!wr.ok) return null;
+                const wj = await wr.json();
+                const t = Math.round(wj.current?.temperature_2m ?? 0);
+                const hi = Math.round(wj.daily?.temperature_2m_max?.[0] ?? t);
+                const lo = Math.round(wj.daily?.temperature_2m_min?.[0] ?? t);
+                const code = wj.current?.weather_code ?? 0;
+                const wmoMap = { 0: "Clear sky", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Morning fog", 48: "Morning fog", 51: "Light drizzle", 61: "Steady rain", 63: "Steady rain", 71: "Snowfall", 80: "Passing showers", 95: "Thunderstorm" };
+                return {
+                    zipOrQuery: cleanZip,
+                    locationLabel: label,
+                    tempDisplay: `${t}°${unit}`,
+                    conditionLabel: wmoMap[code] || "Quiet morning",
+                    highLowDisplay: `H ${hi}° · L ${lo}°`,
+                    sunriseDisplay: "",
+                    fetchedAt: new Date().toISOString()
+                };
+            }
+
+            window.onAlvorWeatherUpdated = function (snapshotJson, errorMsg) {
+                state.weatherLoading = false;
+                if (errorMsg) {
+                    state.weatherError = errorMsg;
+                    showToast(errorMsg);
+                } else {
+                    state.weatherError = null;
+                    state.liveWeather = snapshotJson ? JSON.parse(snapshotJson) : null;
+                }
+                Adapter.refreshRuntimeStatus();
+                renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+            };
 
             function loadSuggestionsList() {
                 if (hasNative && window.AlvorNative.listFeatureSuggestions) {
@@ -1035,6 +1293,9 @@
                     state.lastSynthesisError = null;
                     try {
                         const newFolio = JSON.parse(completedFolioJson);
+                        Object.keys(state.expandedCards).forEach(k => {
+                            if (k.startsWith(`${newFolio.dateKey}__`)) delete state.expandedCards[k];
+                        });
                         state.foliosByDate[newFolio.dateKey] = newFolio;
                         if (!state.availableDates.includes(newFolio.dateKey)) {
                             state.availableDates.unshift(newFolio.dateKey);
@@ -1184,6 +1445,68 @@
                 const show = (folio?.isWelcomeSample && !state.profile.isConfigured && !dismissed) ||
                     (folio?.isWelcomeSample && !dismissed);
                 banner.classList.toggle("hidden", !show);
+            }
+
+            function renderQuietWeatherMasthead(folio) {
+                const mount = document.getElementById("quietWeatherMount");
+                const editor = document.getElementById("quietWeatherEditor");
+                if (!mount) return;
+
+                const unit = (state.weatherDraftUnit || state.profile.tempUnit || "F").toUpperCase();
+                const btnF = document.getElementById("mastheadUnitF");
+                const btnC = document.getElementById("mastheadUnitC");
+                if (btnF && btnC) {
+                    btnF.className = unit === "F"
+                        ? "px-2 py-0.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] cursor-pointer"
+                        : "px-2 py-0.5 rounded-full text-[var(--ink-muted)] cursor-pointer";
+                    btnC.className = unit === "C"
+                        ? "px-2 py-0.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] cursor-pointer"
+                        : "px-2 py-0.5 rounded-full text-[var(--ink-muted)] cursor-pointer";
+                }
+                if (editor) editor.classList.toggle("hidden", !state.weatherEditorOpen);
+
+                const zip = (state.profile.locationZip || state.runtimeInfo.locationZip || "").trim();
+                const snap = state.liveWeather || folio?.weatherSummary || null;
+
+                if (state.weatherLoading) {
+                    mount.innerHTML = `<span class="text-[var(--ink-muted)]">Checking morning sky for ${escapeHtml(zip)}...</span>`;
+                    return;
+                }
+
+                if (snap && snap.locationLabel && snap.tempDisplay) {
+                    const parts = [
+                        snap.locationLabel,
+                        snap.tempDisplay,
+                        snap.conditionLabel,
+                        snap.highLowDisplay,
+                        snap.sunriseDisplay
+                    ].filter(Boolean);
+                    mount.innerHTML = `
+                        <button type="button" id="quietWeatherLineBtn" onclick="window.app.toggleMastheadZipEditor()"
+                            class="text-left hover:text-[var(--ink-primary)] cursor-pointer"
+                            title="Tap to change ZIP code or °F / °C">
+                            ${escapeHtml(parts.join(" · "))}
+                        </button>
+                    `;
+                    return;
+                }
+
+                if (zip) {
+                    mount.innerHTML = `
+                        <button type="button" id="quietWeatherLineBtn" onclick="window.app.toggleMastheadZipEditor()"
+                            class="text-left hover:text-[var(--ink-primary)] cursor-pointer">
+                            ZIP ${escapeHtml(zip)}${state.weatherError ? ` · ${escapeHtml(state.weatherError)}` : " · Tap to refresh weather"}
+                        </button>
+                    `;
+                    return;
+                }
+
+                mount.innerHTML = `
+                    <button type="button" id="openZipPromptBtn" onclick="window.app.toggleMastheadZipEditor(true)"
+                        class="text-left text-[var(--ink-muted)] hover:text-[var(--ink-primary)] underline decoration-dotted underline-offset-4 cursor-pointer">
+                        + Set ZIP code for morning weather
+                    </button>
+                `;
             }
 
             function renderMastheadSubhead(sub) {
@@ -1392,14 +1715,26 @@
                                     ${hasNote && !isOpen ? `<span class="font-mono-code text-[10px] text-[var(--ink-muted)]">· ✎</span>` : ""}
                                 </button>
 
-                                <button
-                                    type="button"
-                                    onclick="window.app.openDiscussDrawer('${dateKey}', '${escapeHtml(rid)}')"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                                >
-                                    <span>✦ Discuss</span>
-                                    ${threadMsgs.length > 0 ? `<span class="font-mono-code text-[10px]">(${threadMsgs.length})</span>` : ""}
-                                </button>
+                                <div class="flex items-center gap-1.5">
+                                    ${isBookshelf ? `
+                                        <button
+                                            type="button"
+                                            onclick="window.app.sparkBookFromSection('${dateKey}', '${escapeHtml(rid)}')"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                                            title="Save this book to your Spark Ledger"
+                                        >
+                                            <span>+ Spark Book</span>
+                                        </button>
+                                    ` : ""}
+                                    <button
+                                        type="button"
+                                        onclick="window.app.openDiscussDrawer('${dateKey}', '${escapeHtml(rid)}')"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
+                                    >
+                                        <span>✦ Discuss</span>
+                                        ${threadMsgs.length > 0 ? `<span class="font-mono-code text-[10px]">(${threadMsgs.length})</span>` : ""}
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Expandable Detail Panel -->
@@ -1480,6 +1815,7 @@
                                     </div>
                                 ` : ""}
                                 <div class="flex justify-end gap-3 pt-1 font-sans-ui text-xs">
+                                    <button type="button" onclick="window.app.sparkFromBtpEntry('${state.currentDateKey}', '${escapeHtml(entry.ledgerId)}')" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">+ Spark</button>
                                     <button type="button" onclick="window.app.openDiscussDrawer('${state.currentDateKey}', '${escapeHtml(entry.regionId)}')" class="text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer">↗ Reopen thread</button>
                                     <button type="button" onclick="window.app.removeBtpEntry('${state.currentDateKey}', '${escapeHtml(entry.ledgerId)}')" class="text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer">Remove</button>
                                 </div>
@@ -1532,12 +1868,13 @@
                         day: "numeric",
                         year: "numeric"
                     });
-                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.2 · Sample Edition";
+                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.3 · Sample Edition";
                     document.getElementById("folioDateHeadline").textContent = liveDateStr;
                 } else {
                     document.getElementById("folioEditionLabel").textContent = folio.editionLabel || "Alvor";
                     document.getElementById("folioDateHeadline").textContent = folio.displayDate || folio.dateKey;
                 }
+                renderQuietWeatherMasthead(folio);
                 renderMastheadSubhead(folio.mastheadSubhead);
                 renderAllSections(state.currentDateKey, folio.sections);
                 renderBeyondThePageSection();
@@ -1693,7 +2030,7 @@
                                 ${[
                             ["section", "Dedicated Bookshelf section + synthesis"],
                             ["masthead_quote", "Short quote right beneath today's date"],
-                            ["both", "Both (Quote under date + Bookshelf section)"],
+                            ["both", "Both (Independent masthead quote + Bookshelf)"],
                             ["off", "Skip bookshelf quotes"]
                         ].map(([val, lbl]) => `
                                     <button type="button" onclick="window.app.updateWizardField('bookshelfQuoteStyle', '${val}'); window.app.rerenderWizard();"
@@ -1703,6 +2040,13 @@
                                 `).join("")}
                             </div>
                         </div>
+
+                        <label class="flex items-center gap-2.5 p-3 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] cursor-pointer">
+                            <input type="checkbox" ${d.reachOutsideBookshelf !== false ? "checked" : ""}
+                                onchange="window.app.updateWizardField('reachOutsideBookshelf', this.checked)"
+                                class="accent-black w-4 h-4" />
+                            <span>Also reach outside my bookshelf to introduce adjacent books &amp; authors without repetition</span>
+                        </label>
                     `;
                 } else if (step === 4) {
                     eye.textContent = "Question 4 of 4 · Body & Mind (5 Minutes)";
@@ -1741,6 +2085,26 @@
                                 placeholder="e.g., '5 minutes, tight hips & shoulders from desk work, pull-up bar available, no fluff'..."
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs text-[var(--ink-primary)] focus:outline-none"
                             />
+                        </div>
+
+                        <div class="p-3.5 rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] flex flex-wrap items-center justify-between gap-3">
+                            <div class="space-y-0.5">
+                                <div class="font-mono-code text-[10.5px] uppercase text-[var(--ink-muted)]">Quiet Masthead Weather (Optional)</div>
+                                <div class="text-[11.5px] text-[var(--ink-secondary)]">Enter your ZIP / postal code for a subtle morning forecast line above today's date.</div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="wizZipInput"
+                                    value="${escapeHtml(d.locationZip || "")}"
+                                    oninput="window.app.updateWizardField('locationZip', this.value)"
+                                    placeholder="ZIP (e.g. 94107)"
+                                    class="w-32 px-3 py-1.5 rounded-lg border border-[var(--rule-strong)] bg-[var(--bg-canvas)] font-mono-code text-xs text-[var(--ink-primary)] focus:outline-none" />
+                                <div class="inline-flex rounded-full border border-[var(--rule-hairline)] p-0.5 font-mono-code text-[10.5px]">
+                                    <button type="button" onclick="window.app.updateWizardField('tempUnit', 'F'); window.app.rerenderWizard();"
+                                        class="px-2 py-0.5 rounded-full cursor-pointer ${(d.tempUnit || 'F') !== 'C' ? 'bg-[var(--ink-primary)] text-[var(--bg-canvas)]' : 'text-[var(--ink-muted)]'}">°F</button>
+                                    <button type="button" onclick="window.app.updateWizardField('tempUnit', 'C'); window.app.rerenderWizard();"
+                                        class="px-2 py-0.5 rounded-full cursor-pointer ${d.tempUnit === 'C' ? 'bg-[var(--ink-primary)] text-[var(--bg-canvas)]' : 'text-[var(--ink-muted)]'}">°C</button>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="p-4 rounded-xl border border-[var(--rule-strong)] bg-[var(--bg-sheet)] space-y-3">
@@ -2290,9 +2654,16 @@
                         state.wizard.tempApiKey = "";
                         state.profile = JSON.parse(window.AlvorNative.saveUserProfileJson(JSON.stringify(draft)));
                         Adapter.refreshRuntimeStatus();
+                        if ((state.profile.locationZip || "").trim() && window.AlvorNative.saveZipAndFetchWeather) {
+                            state.weatherLoading = true;
+                            window.AlvorNative.saveZipAndFetchWeather(state.profile.locationZip, state.profile.tempUnit || "F", true);
+                        }
                     } else {
                         state.profile = draft;
-                        localStorage.setItem(BROWSER_STATE_KEY, JSON.stringify({ profile: state.profile, charter: state.charter, foliosByDate: state.foliosByDate }));
+                        localStorage.setItem(BROWSER_STATE_KEY, JSON.stringify({ profile: state.profile, charter: state.charter, foliosByDate: state.foliosByDate, liveWeather: state.liveWeather, sparkSeeds: state.sparkSeeds }));
+                        if ((state.profile.locationZip || "").trim()) {
+                            this.refreshWeatherForCurrentZip(true);
+                        }
                     }
 
                     localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
@@ -2735,6 +3106,9 @@
                     const dateInput = document.getElementById("targetSynthesisDateInput");
                     if (dateInput && !dateInput.value) dateInput.value = todayIso;
 
+                    // Render Exploration Mode, Spark Ledger & Anti-Repetition Exposure Ledger
+                    this.renderMorningStudioLedgers();
+
                     // Render Editorial Charter
                     document.getElementById("charterSubheadModeBadge").textContent = `Under date: ${state.charter.mastheadSubheadMode || "summary"}`;
                     const structRules = state.charter.structuralRules || [];
@@ -2825,6 +3199,243 @@
                         if (dirEl && typeof prev.customDirective === "string") dirEl.value = prev.customDirective;
                     }
                     this.generateNewFolioWithGemini(modelOverride || "");
+                },
+
+                /* --- Quiet Masthead Weather (ZIP Code) --- */
+                toggleMastheadZipEditor(forceState) {
+                    state.weatherEditorOpen = typeof forceState === "boolean" ? forceState : !state.weatherEditorOpen;
+                    state.weatherDraftUnit = (state.profile.tempUnit || state.runtimeInfo.tempUnit || "F").toUpperCase();
+                    renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                    if (state.weatherEditorOpen) {
+                        const inp = document.getElementById("mastheadZipInput");
+                        if (inp) {
+                            inp.value = state.profile.locationZip || state.runtimeInfo.locationZip || "";
+                            setTimeout(() => inp.focus(), 20);
+                        }
+                    }
+                },
+
+                selectMastheadTempUnit(unit) {
+                    state.weatherDraftUnit = unit === "C" ? "C" : "F";
+                    renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                },
+
+                async saveMastheadZip(e) {
+                    e.preventDefault();
+                    const inp = document.getElementById("mastheadZipInput");
+                    const zip = (inp?.value || "").trim();
+                    const unit = state.weatherDraftUnit || "F";
+                    state.profile.locationZip = zip;
+                    state.profile.tempUnit = unit;
+                    state.weatherEditorOpen = false;
+                    state.weatherError = null;
+
+                    if (hasNative && window.AlvorNative.saveZipAndFetchWeather) {
+                        state.weatherLoading = Boolean(zip);
+                        renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                        window.AlvorNative.saveZipAndFetchWeather(zip, unit, true);
+                        return;
+                    }
+
+                    if (!zip) {
+                        state.liveWeather = null;
+                        renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                        return;
+                    }
+                    await this.refreshWeatherForCurrentZip(true);
+                },
+
+                async refreshWeatherForCurrentZip(force) {
+                    const zip = (state.profile.locationZip || "").trim();
+                    const unit = (state.profile.tempUnit || "F").toUpperCase();
+                    if (!zip) return;
+                    state.weatherLoading = true;
+                    renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                    try {
+                        const snap = await fetchBrowserPreviewWeather(zip, unit);
+                        state.weatherLoading = false;
+                        if (snap) {
+                            state.liveWeather = snap;
+                            state.weatherError = null;
+                            try {
+                                localStorage.setItem(BROWSER_STATE_KEY, JSON.stringify({ profile: state.profile, charter: state.charter, foliosByDate: state.foliosByDate, liveWeather: state.liveWeather, sparkSeeds: state.sparkSeeds }));
+                            } catch (_) { }
+                        } else {
+                            state.weatherError = "Could not resolve ZIP";
+                        }
+                    } catch (_) {
+                        state.weatherLoading = false;
+                        state.weatherError = "Offline";
+                    }
+                    renderQuietWeatherMasthead(state.foliosByDate[state.currentDateKey]);
+                },
+
+                /* --- Spark Ledger, Exploration Dial & Exposure Inspector --- */
+                renderMorningStudioLedgers() {
+                    const mode = state.profile.explorationMode || state.runtimeInfo.explorationMode || "balanced";
+                    ["focused", "balanced", "adventurous"].forEach(m => {
+                        const btn = document.getElementById(`exp-btn-${m}`);
+                        if (!btn) return;
+                        btn.className = mode === m
+                            ? "py-1.5 px-2 rounded-lg border border-[var(--rule-strong)] bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium cursor-pointer text-center"
+                            : "py-1.5 px-2 rounded-lg border border-[var(--rule-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] cursor-pointer text-center";
+                    });
+                    const reachCb = document.getElementById("reachOutsideShelfCheckbox");
+                    if (reachCb) {
+                        reachCb.checked = state.profile.reachOutsideBookshelf !== false;
+                    }
+
+                    const seeds = loadSparkSeedsList();
+                    const badge = document.getElementById("sparkLedgerCountBadge");
+                    if (badge) badge.textContent = `${seeds.length} seed${seeds.length === 1 ? "" : "s"}`;
+                    const listEl = document.getElementById("sparkSeedsList");
+                    if (listEl) {
+                        if (seeds.length === 0) {
+                            listEl.innerHTML = `<div class="text-xs text-[var(--ink-muted)] py-1">Add books of interest or curiosity topics above—or tap <strong>+ Spark</strong> in Discuss or on off-shelf book discoveries.</div>`;
+                        } else {
+                            listEl.innerHTML = seeds.map(s => {
+                                const kindLbl = s.kind === "book" ? "Book" : (s.kind === "colloquy" ? "Colloquy" : "Topic");
+                                const usageLbl = s.lastSparkedDate ? `Last: ${s.lastSparkedDate}` : "Unvisited";
+                                return `
+                                    <div class="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--rule-hairline)] text-xs">
+                                        <div class="space-y-0.5 min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded border border-[var(--rule-hairline)] text-[var(--ink-muted)]">${escapeHtml(kindLbl)}</span>
+                                                <span class="font-medium text-[var(--ink-primary)]">${escapeHtml(s.title)}</span>
+                                            </div>
+                                            <div class="text-[11px] text-[var(--ink-muted)]">
+                                                ${s.creatorOrContext ? `${escapeHtml(s.creatorOrContext)} · ` : ""}<span class="font-mono-code text-[10px]">${escapeHtml(usageLbl)}</span>
+                                            </div>
+                                        </div>
+                                        <button type="button" onclick="window.app.removeSparkSeed('${escapeHtml(s.id)}')"
+                                            class="font-mono-code text-[11px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer shrink-0">✕</button>
+                                    </div>
+                                `;
+                            }).join("");
+                        }
+                    }
+
+                    // Exposure Ledger summary
+                    let expSummary = { totalCount: 0, imageCount: 0, articleCount: 0, quoteCount: 0, bookCount: 0, recent: [] };
+                    if (hasNative && window.AlvorNative.getExposureSummaryJson) {
+                        try { expSummary = JSON.parse(window.AlvorNative.getExposureSummaryJson() || "{}"); } catch (_) { }
+                    }
+                    const statsEl = document.getElementById("exposureStatsBadge");
+                    if (statsEl) {
+                        statsEl.textContent = `${expSummary.imageCount || 0} art · ${expSummary.articleCount || 0} papers · ${expSummary.bookCount || 0} books`;
+                    }
+                    const toggleLbl = document.getElementById("exposureToggleLabel");
+                    if (toggleLbl) {
+                        toggleLbl.textContent = `${state.exposureInspectorOpen ? "▾" : "▸"} Anti-Repetition Ledger (${expSummary.totalCount || 0})`;
+                    }
+                    const expBody = document.getElementById("exposureInspectorBody");
+                    if (expBody) {
+                        expBody.classList.toggle("hidden", !state.exposureInspectorOpen);
+                        const rec = expSummary.recent || [];
+                        expBody.innerHTML = rec.length === 0
+                            ? `<div class="text-[var(--ink-muted)]">Populates automatically as daily editions are composed so images, quotes, books, and papers never repeat.</div>`
+                            : rec.map(r => `<div class="truncate">• [${escapeHtml(r.kind)}] ${escapeHtml(r.title)}${r.source ? ` (${escapeHtml(r.source)})` : ""}</div>`).join("");
+                    }
+                },
+
+                toggleExposureInspector() {
+                    state.exposureInspectorOpen = !state.exposureInspectorOpen;
+                    this.renderMorningStudioLedgers();
+                },
+
+                updateExplorationMode(mode) {
+                    state.profile.explorationMode = mode;
+                    if (hasNative && window.AlvorNative.setExplorationSettings) {
+                        state.profile = JSON.parse(window.AlvorNative.setExplorationSettings(mode, state.profile.reachOutsideBookshelf !== false));
+                        Adapter.refreshRuntimeStatus();
+                    }
+                    this.renderMorningStudioLedgers();
+                    showToast(`Exploration set to ${mode}`);
+                },
+
+                toggleReachOutsideBookshelf(enabled) {
+                    state.profile.reachOutsideBookshelf = Boolean(enabled);
+                    if (hasNative && window.AlvorNative.setExplorationSettings) {
+                        state.profile = JSON.parse(window.AlvorNative.setExplorationSettings(state.profile.explorationMode || "balanced", Boolean(enabled)));
+                        Adapter.refreshRuntimeStatus();
+                    }
+                    this.renderMorningStudioLedgers();
+                    showToast(enabled ? "Off-shelf book discovery enabled" : "Using your listed books only");
+                },
+
+                submitSparkSeedForm(e) {
+                    e.preventDefault();
+                    const kindEl = document.getElementById("sparkKindSelect");
+                    const titleEl = document.getElementById("sparkTitleInput");
+                    const ctxEl = document.getElementById("sparkContextInput");
+                    const title = (titleEl?.value || "").trim();
+                    if (!title) return;
+                    saveSparkSeedEntry({
+                        kind: kindEl?.value || "book",
+                        title,
+                        creatorOrContext: (ctxEl?.value || "").trim(),
+                        sourceOrigin: "manual"
+                    });
+                    if (titleEl) titleEl.value = "";
+                    if (ctxEl) ctxEl.value = "";
+                    this.renderMorningStudioLedgers();
+                    showToast("Added to Spark Ledger");
+                },
+
+                removeSparkSeed(id) {
+                    removeSparkSeedEntry(id);
+                    this.renderMorningStudioLedgers();
+                },
+
+                sparkBookFromSection(dateKey, regionId) {
+                    const folio = state.foliosByDate[dateKey];
+                    const sec = (folio?.sections || []).find(s => s.sectionId === regionId);
+                    if (!sec) return;
+                    const rawAttr = (sec.quoteAttribution || sec.subtitle || "").trim();
+                    const bookTitle = (sec.title || rawAttr || "Morning Book Discovery").trim();
+                    saveSparkSeedEntry({
+                        kind: "book",
+                        title: bookTitle,
+                        creatorOrContext: rawAttr && rawAttr !== bookTitle ? rawAttr : "",
+                        sourceOrigin: sec.isOffShelfDiscovery ? "discovery" : "shelf"
+                    });
+                    showToast(`Saved “${bookTitle.slice(0, 42)}” to Spark Ledger`);
+                },
+
+                sparkFromCurrentDrawer() {
+                    const { dateKey, regionId, pinnedSelection } = state.activeDrawer;
+                    if (!dateKey || !regionId) return;
+                    const folio = state.foliosByDate[dateKey];
+                    const sec = (folio?.sections || []).find(s => s.sectionId === regionId);
+                    const msgs = Adapter.loadThread(dateKey, regionId);
+                    const lastUser = [...msgs].reverse().find(m => m.role === "user")?.content || "";
+                    const isBookSec = sec?.kind === "bookshelf";
+                    const title = isBookSec
+                        ? (sec.title || sec.quoteAttribution || "Book tangent")
+                        : (lastUser ? lastUser.slice(0, 96) : (pinnedSelection ? pinnedSelection.slice(0, 96) : (sec?.title || regionId)));
+                    const ctx = isBookSec
+                        ? (sec.quoteAttribution || sec.subtitle || "From Discuss")
+                        : `From ${sec?.title || regionId}`;
+                    saveSparkSeedEntry({
+                        kind: isBookSec ? "book" : "colloquy",
+                        title,
+                        creatorOrContext: ctx,
+                        sourceOrigin: "discuss"
+                    });
+                    showToast("Saved tangent to Spark Ledger for future mornings");
+                },
+
+                sparkFromBtpEntry(dateKey, ledgerId) {
+                    const folio = state.foliosByDate[dateKey];
+                    const entry = (folio?.beyondThePage || []).find(b => b.ledgerId === ledgerId);
+                    if (!entry) return;
+                    saveSparkSeedEntry({
+                        kind: "colloquy",
+                        title: entry.coreThesis,
+                        creatorOrContext: entry.distilledInsight.slice(0, 140),
+                        sourceOrigin: "discuss"
+                    });
+                    showToast("Added Beyond-the-Page insight to Spark Ledger");
                 },
 
                 /* --- Feature Suggestion Capture (`💡 Suggest a Feature`) --- */

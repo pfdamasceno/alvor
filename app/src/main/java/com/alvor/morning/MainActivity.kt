@@ -40,6 +40,8 @@ import com.alvor.morning.work.AlvorWorkScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.time.LocalDate
 
@@ -463,6 +465,50 @@ class MainActivity : AppCompatActivity() {
         }
         container.addView(artModeGroup)
 
+        // 5b. Quiet Masthead Weather (ZIP / Postal Code)
+        container.addView(sectionHeader("MORNING WEATHER (QUIET MASTHEAD)"))
+        val weatherRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val zipInput = EditText(this).apply {
+            setText(profile.locationZip)
+            hint = "ZIP code (e.g. 94107)"
+            inputType = InputType.TYPE_CLASS_TEXT
+            typeface = Typeface.MONOSPACE
+            textSize = 13f
+            setTextColor(Color.BLACK)
+            setHintTextColor(Color.GRAY)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            setBackgroundColor(Color.parseColor("#F4F4F4"))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(10)
+            }
+        }
+        val unitGroup = RadioGroup(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val unitFRadio = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "°F"
+            textSize = 13f
+            setTextColor(Color.BLACK)
+        }
+        val unitCRadio = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = "°C"
+            textSize = 13f
+            setTextColor(Color.BLACK)
+        }
+        unitGroup.addView(unitFRadio)
+        unitGroup.addView(unitCRadio)
+        if (profile.tempUnit.equals("C", ignoreCase = true)) {
+            unitGroup.check(unitCRadio.id)
+        } else {
+            unitGroup.check(unitFRadio.id)
+        }
+        weatherRow.addView(zipInput)
+        weatherRow.addView(unitGroup)
+        container.addView(weatherRow)
+
         // 6. Daily Background Schedules
         container.addView(sectionHeader("AUTOMATED SCHEDULES"))
         val morningCheck = CheckBox(this).apply {
@@ -514,7 +560,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(backupRow)
 
         val licenseFooter = TextView(this).apply {
-            text = "Alvor v0.2.2 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
+            text = "Alvor v0.2.3 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
             textSize = 11.5f
             setTextColor(Color.DKGRAY)
             setPadding(0, dp(8), 0, dp(4))
@@ -522,7 +568,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(licenseFooter)
 
         dialogRef = AlertDialog.Builder(this)
-            .setTitle("Alvor v0.2.2 · Settings")
+            .setTitle("Alvor v0.2.3 · Settings")
             .setView(rootScroll)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save") { _, _ ->
@@ -557,15 +603,32 @@ class MainActivity : AppCompatActivity() {
                     artAiRadio.id -> "ai"
                     else -> "auto"
                 }
+                val nextZip = zipInput.text?.toString()?.trim().orEmpty()
+                val nextUnit = if (unitGroup.checkedRadioButtonId == unitCRadio.id) "C" else "F"
 
                 lifecycleScope.launch(Dispatchers.IO) {
                     val latestProf = repo.loadUserProfile()
-                    if (latestProf.artSourceMode != nextArtSource) {
-                        repo.saveUserProfile(latestProf.copy(artSourceMode = nextArtSource))
-                    }
+                    val zipChanged = latestProf.locationZip != nextZip || latestProf.tempUnit != nextUnit
+                    repo.saveUserProfile(
+                        latestProf.copy(
+                            artSourceMode = nextArtSource,
+                            locationZip = nextZip,
+                            tempUnit = nextUnit
+                        )
+                    )
+                    val weatherSnap = if (nextZip.isNotEmpty()) {
+                        generator.fetchCurrentWeather(forceRefresh = zipChanged)
+                    } else null
+                    val weatherJsArg = if (weatherSnap != null) {
+                        repo.compactJson.encodeToString(kotlinx.serialization.json.JsonPrimitive(repo.compactJson.encodeToString(weatherSnap)))
+                    } else "null"
+
                     AlvorWorkScheduler.syncSchedules(this@MainActivity, settings)
                     withContext(Dispatchers.Main) {
-                        webView.evaluateJavascript("if(window.app&&window.app.refreshNativeStatus){window.app.refreshNativeStatus();}", null)
+                        webView.evaluateJavascript(
+                            "if(window.app&&window.app.refreshNativeStatus){window.app.refreshNativeStatus();}if(window.onAlvorWeatherUpdated){window.onAlvorWeatherUpdated($weatherJsArg,null);}",
+                            null
+                        )
                     }
                 }
 

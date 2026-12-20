@@ -8,7 +8,7 @@
 
 Designed for calm, distraction-free e-paper and reflective monochrome displays, Alvor composes one quiet edition each morning—pairing visual art, curated reading streams, passages from your personal bookshelf, and a 5-minute physical & mental practice—while adapting its content and layout over time based on your written feedback.
 
-[**↓ Download Latest APK (`alvor-v0.2.2.apk`)**](https://github.com/pfdamasceno/alvor/releases/download/v0.2.2/alvor-v0.2.2.apk) · [**All Releases**](https://github.com/pfdamasceno/alvor/releases) · [**▶ Watch Full Daylight DC-1 Walkthrough on YouTube**](https://youtu.be/21DaXXq5m_M)
+[**↓ Download Latest APK (`alvor-v0.2.3.apk`)**](https://github.com/pfdamasceno/alvor/releases/download/v0.2.3/alvor-v0.2.3.apk) · [**All Releases**](https://github.com/pfdamasceno/alvor/releases) · [**▶ Watch Full Daylight DC-1 Walkthrough on YouTube**](https://youtu.be/21DaXXq5m_M)
 
 ---
 
@@ -45,9 +45,9 @@ Designed for calm, distraction-free e-paper and reflective monochrome displays, 
   - Leave free-form notes about the whole edition (for example: *"The header underneath today's date is useless, I'd prefer a quote"* or *"Keep paper summaries under two sentences and put Bookshelf first"*).
   - Notes update a persistent, inspectable **Living Editorial Charter** stored locally in SQLite and drive a flexible layout schema (`mastheadSubhead` mode + reorderable `sections[]`) so tomorrow's edition adapts **without rebuilding the APK**.
 
-- **`👍 / 👎` Votes with 1-Sentence *"Why"* Memory & Concise `Beyond the Page` Ledger**
-  - Tapping `👍` or `👎` on any item opens a short *"Why?"* input stored on-device and injected into future morning synthesis prompts so editorial curation sharpens every day.
-  - Region-bound **`✦ Discuss`** threads include inline `429`/`503` recovery (`↻ Try Again` and `↻ Try Fallback Model`) and distill into a single concise 2–3 sentence summary per section in **Beyond the Page**, alongside built-in **`💡 Suggest`** backlog capture (with Markdown export and `.zip` backup).
+- **`👍 / 👎` Votes with Damped *"Why"* Memory, Anti-Repetition & Spark Ledgers**
+  - Tapping `👍` or `👎` on any item opens a short *"Why?"* input stored on-device with 14-day exponential decay, subtopic cool-downs, and an insulated daily **Spark / Exploration** slot so upvotes sharpen editorial quality without creating an echo chamber.
+  - Backed by two local SQLite + JSON ledgers: an **Anti-Repetition Exposure Ledger** (filtering unseen works across the Art Institute of Chicago, The Met, Wikimedia Commons, arXiv, PubMed, OpenAlex, and OpenLibrary) and a **Spark Ledger** for Books of Interest, off-shelf book discoveries, and 1-tap `+ Spark` tangents from **`✦ Discuss`** and **Beyond the Page**, plus a quiet ZIP-code morning weather masthead.
 
 - **Explicit Internet Search Permission (Default OFF)**
   - Live web search grounding is **OFF by default** and can be toggled on or off anytime in `⚙ Settings`.

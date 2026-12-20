@@ -9,15 +9,34 @@ data class AlvorUserProfile(
     val artStylePreset: String = "ink", // classical | ink | minimalist | comic | botanical | photography | custom
     val artPrompt: String = "Calm ink wash landscapes, woodblock prints, or architectural line studies with generous negative space",
     val artSourceMode: String = "auto", // museum | ai | auto
-    // 2. Reading Streams
+    // 2. Reading Streams & Exploration Balance
     val readingFormats: List<String> = listOf("papers", "book_reviews"), // papers | news | book_reviews | essays
     val readingTopicsPrompt: String = "Curious discoveries in cognitive science, ecology, design, and computing",
-    // 3. Personal Bookshelf
+    val explorationMode: String = "balanced", // focused | balanced | adventurous
+    // 3. Personal Bookshelf & Off-Shelf Discovery
     val bookshelfList: String = "",
     val bookshelfQuoteStyle: String = "section", // section | masthead_quote | both | off
+    val reachOutsideBookshelf: Boolean = true,
     // 4. 5-Minute Body & Mind Practice
     val bodyPracticeTypes: List<String> = listOf("meditation", "yoga"), // meditation | yoga | calisthenics | breathwork
-    val bodyPracticeNotes: String = "5 minutes in the morning, gentle mobility and clear attention, no equipment required"
+    val bodyPracticeNotes: String = "5 minutes in the morning, gentle mobility and clear attention, no equipment required",
+    // 5. Quiet Masthead Weather (ZIP / Postal Code)
+    val locationZip: String = "",
+    val locationDisplayName: String = "",
+    val locationLatitude: Double? = null,
+    val locationLongitude: Double? = null,
+    val tempUnit: String = "F" // "F" | "C"
+)
+
+@Serializable
+data class WeatherSnapshot(
+    val zipOrQuery: String,
+    val locationLabel: String,
+    val tempDisplay: String,
+    val conditionLabel: String,
+    val highLowDisplay: String,
+    val sunriseDisplay: String = "",
+    val fetchedAt: String
 )
 
 @Serializable
@@ -36,6 +55,7 @@ data class AlvorFolio(
     val editionLabel: String,
     val shortTabLabel: String? = null,
     val isWelcomeSample: Boolean = false,
+    val weatherSummary: WeatherSnapshot? = null,
     val mastheadSubhead: MastheadSubhead = MastheadSubhead(),
     val sections: List<FolioSection> = emptyList(),
     val userState: FolioUserState = FolioUserState(),
@@ -69,7 +89,8 @@ data class FolioSection(
     val calloutBody: String? = null,
     val starterPrompts: List<String> = emptyList(),
     val topicTags: List<String> = emptyList(),
-    val sourceUrl: String? = null
+    val sourceUrl: String? = null,
+    val isOffShelfDiscovery: Boolean = false
 )
 
 @Serializable
@@ -133,10 +154,40 @@ data class GroundingSource(
     val url: String
 )
 
+/**
+ * Ledger 1: Anti-Repetition Exposure Ledger (Images, Articles, Quotes, Books, Upvoted Subtopics).
+ */
+@Serializable
+data class ExposureRecord(
+    val id: String,
+    val kind: String, // "image" | "article" | "quote" | "book" | "subtopic"
+    val canonicalKey: String,
+    val titleOrPreview: String,
+    val creatorOrSource: String = "",
+    val dateKey: String,
+    val createdAt: Long
+)
+
+/**
+ * Ledger 2: Spark & Curiosity Ledger (Books of Interest, New Directions, & Colloquy Tangents).
+ */
+@Serializable
+data class SparkSeed(
+    val id: String,
+    val kind: String = "book", // "book" | "topic" | "colloquy"
+    val title: String,
+    val creatorOrContext: String = "",
+    val sourceOrigin: String = "manual", // "manual" | "discuss" | "discovery" | "shelf"
+    val status: String = "Active", // "Active" | "Explored" | "Archived"
+    val timesSparked: Int = 0,
+    val lastSparkedDate: String? = null,
+    val createdAt: String
+)
+
 @Serializable
 data class PortableArchiveDump(
     val exportedAt: String,
-    val appVersion: String = "0.2.2",
+    val appVersion: String = "0.2.3",
     val userProfile: AlvorUserProfile,
     val editorialCharter: EditorialCharter,
     val marginNotes: List<BackupMarginNote> = emptyList(),
@@ -144,7 +195,9 @@ data class PortableArchiveDump(
     val editionFeedback: List<EditionFeedbackItem> = emptyList(),
     val chatMessages: List<BackupChatMessage> = emptyList(),
     val ledgerEntries: List<BackupLedgerEntry> = emptyList(),
-    val featureSuggestions: List<FeatureSuggestion> = emptyList()
+    val featureSuggestions: List<FeatureSuggestion> = emptyList(),
+    val exposureHistory: List<ExposureRecord> = emptyList(),
+    val sparkSeeds: List<SparkSeed> = emptyList()
 )
 
 @Serializable

@@ -83,6 +83,30 @@ data class FeatureSuggestionEntity(
     val updatedAt: String
 )
 
+@Entity(tableName = "exposure_history")
+data class ExposureHistoryEntity(
+    @PrimaryKey val id: String,
+    val kind: String, // "image" | "article" | "quote" | "book" | "subtopic"
+    val canonicalKey: String,
+    val titleOrPreview: String,
+    val creatorOrSource: String,
+    val dateKey: String,
+    val createdAt: Long
+)
+
+@Entity(tableName = "spark_seeds")
+data class SparkSeedEntity(
+    @PrimaryKey val id: String,
+    val kind: String, // "book" | "topic" | "colloquy"
+    val title: String,
+    val creatorOrContext: String,
+    val sourceOrigin: String,
+    val status: String, // "Active" | "Explored" | "Archived"
+    val timesSparked: Int,
+    val lastSparkedDate: String?,
+    val createdAt: String
+)
+
 @Dao
 interface AlvorDao {
     // Margin Notes
@@ -110,6 +134,9 @@ interface AlvorDao {
 
     @Query("DELETE FROM feedback_events WHERE dateKey = :dateKey AND regionId = :regionId")
     fun deleteFeedbackForRegion(dateKey: String, regionId: String)
+
+    @Query("UPDATE feedback_events SET regionId = 'archived:' || :archiveStamp || ':' || regionId WHERE dateKey = :dateKey AND regionId NOT LIKE 'archived:%'")
+    fun archiveActiveVotesForDate(dateKey: String, archiveStamp: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     fun insertFeedbackEvent(entity: FeedbackEventEntity): Long
@@ -171,6 +198,29 @@ interface AlvorDao {
 
     @Query("DELETE FROM feature_suggestions WHERE id = :id")
     fun deleteFeatureSuggestion(id: String)
+
+    // Ledger 1: Anti-Repetition Exposure History
+    @Query("SELECT * FROM exposure_history ORDER BY dateKey DESC, createdAt DESC")
+    fun getAllExposureHistory(): List<ExposureHistoryEntity>
+
+    @Query("SELECT * FROM exposure_history WHERE kind = :kind ORDER BY dateKey DESC, createdAt DESC")
+    fun getExposureHistoryByKind(kind: String): List<ExposureHistoryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertExposureRecord(entity: ExposureHistoryEntity)
+
+    @Query("DELETE FROM exposure_history WHERE dateKey = :dateKey")
+    fun deleteExposureForDate(dateKey: String)
+
+    // Ledger 2: Spark & Curiosity Seeds
+    @Query("SELECT * FROM spark_seeds ORDER BY createdAt DESC")
+    fun getAllSparkSeeds(): List<SparkSeedEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun upsertSparkSeed(entity: SparkSeedEntity)
+
+    @Query("DELETE FROM spark_seeds WHERE id = :id")
+    fun deleteSparkSeed(id: String)
 }
 
 @Database(
@@ -180,9 +230,11 @@ interface AlvorDao {
         EditionFeedbackEntity::class,
         ChatMessageEntity::class,
         LedgerEntryEntity::class,
-        FeatureSuggestionEntity::class
+        FeatureSuggestionEntity::class,
+        ExposureHistoryEntity::class,
+        SparkSeedEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AlvorDatabase : RoomDatabase() {
@@ -194,7 +246,6 @@ abstract class AlvorDatabase : RoomDatabase() {
 
         /**
          * Explicit non-destructive migration from Room v1 -> v2.
-         * Preserves all existing margin_notes, feedback_events, edition_feedback, chat_messages, and ledger_entries.
          */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
@@ -217,7 +268,47 @@ abstract class AlvorDatabase : RoomDatabase() {
             }
         }
 
-        private val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        /**
+         * Explicit non-destructive migration from Room v2 -> v3.
+         * Adds Anti-Repetition Exposure Ledger (`exposure_history`) and Spark & Curiosity Ledger (`spark_seeds`)
+         * while preserving 100% of existing user notes, feedback rationales, chat threads, and feature suggestions.
+         */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `exposure_history` (
+                        `id` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `canonicalKey` TEXT NOT NULL,
+                        `titleOrPreview` TEXT NOT NULL,
+                        `creatorOrSource` TEXT NOT NULL,
+                        `dateKey` TEXT NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `spark_seeds` (
+                        `id` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `creatorOrContext` TEXT NOT NULL,
+                        `sourceOrigin` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `timesSparked` INTEGER NOT NULL,
+                        `lastSparkedDate` TEXT,
+                        `createdAt` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
+        private val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun getInstance(context: Context): AlvorDatabase {
             return INSTANCE ?: synchronized(this) {
