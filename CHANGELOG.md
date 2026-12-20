@@ -2,6 +2,20 @@
 
 All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
 
+## [0.3.0] — 2026-12-20
+### Added
+- **Calendar Dropdown & Conditional Prev / Next Edition Navigation:**
+  - Replaced the horizontally scrolling date tab strip with compact **`← Prev`** / **Calendar dropdown** / **`Next →`** navigation (`versionCode = 6`, `versionName = "0.3.0"`).
+  - Adjacent day links appear only when a saved edition exists; the high-contrast monochrome month calendar marks saved editions in bold with an underline, supports `‹` / `›` month switching, and includes quick jumps to **Sample** and **Latest →** with zero horizontal scrollbar on mobile or DC-1.
+- **Reflection of the Day (Single Sentence of Gratitude):**
+  - Added a calm, distraction-free daily gratitude text box on each edition that auto-saves locally via the existing `margin_notes` table (zero Room schema change), round-trips in `.zip` backups, and is searchable in **Archive & Margin Search**.
+
+### Changed
+- **Single Light / Dark Toggle (`DC-1` ↔ `Amber`):**
+  - Replaced the three-way `Paper` / `DC-1` / `Amber` selector with a single **`☾ Dark` / `☀ Light`** toggle button switching directly between `dc1` (Light) and `amber` (Dark).
+
+---
+
 ## [0.2.3] — 2026-12-20
 ### Added
 - **Anti-Repetition Exposure Ledger (`exposure_history` / Room v3 `MIGRATION_2_3`):**

@@ -290,6 +290,11 @@ class AlvorJsBridge(
     }
 
     @JavascriptInterface
+    fun saveGratitudeNote(dateKey: String, text: String) {
+        repo.saveGratitudeNote(dateKey, text)
+    }
+
+    @JavascriptInterface
     fun recordFeedback(dateKey: String, regionId: String, vote: String, tagsJson: String, reasonNote: String) {
         val tags = runCatching { repo.json.decodeFromString<List<String>>(tagsJson) }.getOrDefault(emptyList())
         repo.recordVoteWithReason(dateKey, regionId, vote, tags, reasonNote)

@@ -273,12 +273,14 @@ class AlvorRepository(private val context: Context) {
         val dateKey = folio.dateKey
         val activeSectionsById = folio.sections.associateBy { it.sectionId }
 
-        // 1. Margin Notes
+        // 1. Margin Notes & Daily Reflection / Gratitude (stored cleanly under reserved regionId)
         val notesMap = folio.userState.marginNotes.toMutableMap()
         dao.getMarginNotesForDate(dateKey).forEach { n ->
             if (n.noteText.isBlank()) notesMap.remove(n.regionId)
             else notesMap[n.regionId] = n.noteText
         }
+        val gratitudeText = notesMap.remove(DAILY_GRATITUDE_REGION_ID)
+            ?: folio.userState.gratitudeNote.trim()
 
         // 2. Votes + 1-sentence Why (Strictly bound ONLY to non-archived active sections with matching title!)
         val votesMap = linkedMapOf<String, VoteRecord>()
@@ -351,7 +353,8 @@ class AlvorRepository(private val context: Context) {
             userState = FolioUserState(
                 marginNotes = notesMap,
                 feedbackVotes = votesMap,
-                editionNotes = editionNotes
+                editionNotes = editionNotes,
+                gratitudeNote = gratitudeText
             ),
             beyondThePage = deduplicatedByRegion.values.toList()
         )
@@ -374,6 +377,24 @@ class AlvorRepository(private val context: Context) {
                     dateKey = dateKey,
                     regionId = regionId,
                     noteText = text,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        }
+        loadFolio(dateKey)
+    }
+
+    @Synchronized
+    fun saveGratitudeNote(dateKey: String, text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            dao.deleteMarginNote(dateKey, DAILY_GRATITUDE_REGION_ID)
+        } else {
+            dao.upsertMarginNote(
+                MarginNoteEntity(
+                    dateKey = dateKey,
+                    regionId = DAILY_GRATITUDE_REGION_ID,
+                    noteText = clean,
                     updatedAt = System.currentTimeMillis()
                 )
             )
@@ -1413,5 +1434,9 @@ class AlvorRepository(private val context: Context) {
         var n: Int
         while (zis.read(buf).also { n = it } != -1) out.write(buf, 0, n)
         return out.toByteArray()
+    }
+
+    companion object {
+        const val DAILY_GRATITUDE_REGION_ID = "__daily_gratitude__"
     }
 }

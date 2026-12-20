@@ -560,7 +560,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(backupRow)
 
         val licenseFooter = TextView(this).apply {
-            text = "Alvor v0.2.3 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
+            text = "Alvor v0.3.0 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
             textSize = 11.5f
             setTextColor(Color.DKGRAY)
             setPadding(0, dp(8), 0, dp(4))
@@ -568,7 +568,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(licenseFooter)
 
         dialogRef = AlertDialog.Builder(this)
-            .setTitle("Alvor v0.2.3 · Settings")
+            .setTitle("Alvor v0.3.0 · Settings")
             .setView(rootScroll)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save") { _, _ ->

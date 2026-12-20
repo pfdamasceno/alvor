@@ -145,23 +145,76 @@
        ========================================================================= -->
     <header class="sticky top-0 z-30 border-b border-[var(--rule-hairline)] bg-[var(--bg-canvas)]">
         <div
-            class="max-w-[740px] mx-auto px-5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3 font-sans-ui text-xs">
-            <div class="flex items-center gap-4 flex-wrap">
-                <span class="font-serif-ed font-medium tracking-[0.06em] text-[15px] text-[var(--ink-primary)]">
+            class="max-w-[740px] mx-auto px-5 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-2.5 font-sans-ui text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="font-serif-ed font-medium tracking-[0.06em] text-[15px] text-[var(--ink-primary)] shrink-0">
                     Alvor
                 </span>
-                <nav class="flex items-center gap-1 overflow-x-auto max-w-[46vw] sm:max-w-none" id="dateTabsContainer"></nav>
+                <span class="text-[var(--rule-hairline)]">·</span>
+                <nav class="relative flex items-center gap-1" id="dateNavContainer" aria-label="Edition navigation">
+                    <button id="prevDayBtn" type="button" onclick="window.app.stepEdition(-1)"
+                        class="hidden px-2 py-1 rounded-full text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] cursor-pointer whitespace-nowrap"
+                        title="Older edition">
+                        ← <span id="prevDayLbl" class="hidden sm:inline">Prev</span>
+                    </button>
+
+                    <button id="calTriggerBtn" type="button" onclick="window.app.toggleCalendar(event)"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] cursor-pointer whitespace-nowrap">
+                        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                            <rect x="2" y="3" width="12" height="11" rx="1.8"></rect>
+                            <path d="M2 6.5h12M5.2 1.8v2.4M10.8 1.8v2.4"></path>
+                        </svg>
+                        <span id="currentNavLabel">Sample</span>
+                        <span id="calCaret" class="font-mono-code text-[10px] text-[var(--ink-muted)]">▾</span>
+                    </button>
+
+                    <button id="nextDayBtn" type="button" onclick="window.app.stepEdition(1)"
+                        class="hidden px-2 py-1 rounded-full text-xs text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)] cursor-pointer whitespace-nowrap"
+                        title="Newer edition">
+                        <span id="nextDayLbl" class="hidden sm:inline">Next</span> →
+                    </button>
+
+                    <!-- Calendar Dropdown Popover -->
+                    <div id="calendarPopover" onclick="event.stopPropagation()"
+                        class="hidden absolute left-0 top-full mt-2 z-40 w-[268px] rounded-xl border-2 border-[var(--rule-strong)] bg-[var(--bg-canvas)] p-3 shadow-lg">
+                        <div class="flex items-center justify-between pb-2 mb-2 border-b border-[var(--rule-hairline)]">
+                            <button type="button" onclick="window.app.shiftCalendarMonth(-1)"
+                                class="w-7 h-7 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] flex items-center justify-center text-xs cursor-pointer"
+                                title="Previous month">‹</button>
+                            <div id="calMonthHeading" class="font-serif-ed text-sm font-medium text-[var(--ink-primary)]"></div>
+                            <button type="button" onclick="window.app.shiftCalendarMonth(1)"
+                                class="w-7 h-7 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] flex items-center justify-center text-xs cursor-pointer"
+                                title="Next month">›</button>
+                        </div>
+
+                        <div class="grid grid-cols-7 text-center font-mono-code text-[10px] text-[var(--ink-muted)] mb-1">
+                            <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                        </div>
+
+                        <div id="calDaysGrid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+
+                        <div class="mt-2.5 pt-2 border-t border-[var(--rule-hairline)] flex items-center justify-between text-xs">
+                            <button type="button" id="sampleJumpBtn" onclick="window.app.selectCalendarDate('welcome')"
+                                class="px-2.5 py-0.5 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] cursor-pointer">
+                                Sample
+                            </button>
+                            <span id="editionCountHint" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                            <button type="button" id="latestJumpBtn" onclick="window.app.selectLatestEdition()"
+                                class="underline text-[var(--ink-primary)] font-medium cursor-pointer">
+                                Latest →
+                            </button>
+                        </div>
+                    </div>
+                </nav>
             </div>
 
-            <div class="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)]">
-                <div class="inline-flex items-center rounded-full border border-[var(--rule-hairline)] p-0.5 mr-0.5">
-                    <button type="button" onclick="window.app.setDisplayMode('paper')" id="disp-paper"
-                        class="px-2 py-0.5 rounded-full cursor-pointer">Paper</button>
-                    <button type="button" onclick="window.app.setDisplayMode('dc1')" id="disp-dc1"
-                        class="px-2 py-0.5 rounded-full cursor-pointer">DC-1</button>
-                    <button type="button" onclick="window.app.setDisplayMode('amber')" id="disp-amber"
-                        class="px-2 py-0.5 rounded-full cursor-pointer">Amber</button>
-                </div>
+            <div class="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] flex-wrap">
+                <button type="button" id="themeToggleBtn" onclick="window.app.toggleDisplayMode()"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] cursor-pointer whitespace-nowrap mr-0.5"
+                    title="Toggle between Light (DC-1) and Dark (Amber)">
+                    <span id="themeToggleIcon">☾</span>
+                    <span id="themeToggleLabel">Dark</span>
+                </button>
 
                 <button type="button" onclick="window.app.openOnboardingWizard()"
                     class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
@@ -264,6 +317,32 @@
 
         <!-- Dynamic Monograph Sections (Ordered by Living Editorial Charter) -->
         <div id="sectionsMount" class="divide-y divide-[var(--rule-hairline)]"></div>
+
+        <!-- =====================================================================
+           DAILY REFLECTION — SINGLE SENTENCE ON GRATITUDE
+           ===================================================================== -->
+        <section class="mt-6 pt-8 border-t border-[var(--rule-hairline)]" id="gratitudeReflectionSection">
+            <div class="rounded-2xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-baseline justify-between gap-2">
+                    <div>
+                        <div class="font-mono-code text-[10px] uppercase tracking-[0.15em] text-[var(--ink-muted)]">
+                            Reflection of the Day
+                        </div>
+                        <h3 class="font-serif-ed text-[18px] font-medium text-[var(--ink-primary)] mt-0.5">
+                            One Sentence of Gratitude
+                        </h3>
+                    </div>
+                    <span id="gratitudeSavedBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)] shrink-0"></span>
+                </div>
+
+                <form onsubmit="window.app.submitGratitudeForm(event)" class="flex flex-col sm:flex-row gap-2 font-sans-ui">
+                    <input type="text" id="gratitudeInput"
+                        oninput="window.app.onGratitudeInput(this.value)"
+                        placeholder="Today I am grateful for..."
+                        class="flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] font-serif-ed text-[15.5px] text-[var(--ink-primary)] focus:outline-none" />
+                </form>
+            </div>
+        </section>
 
         <!-- =====================================================================
            WHOLE-NEWSLETTER FEEDBACK ("NOTE TO THE EDITOR")
@@ -887,7 +966,7 @@
             ];
 
             const state = {
-                displayMode: localStorage.getItem(DISPLAY_MODE_KEY) || (hasNative ? "dc1" : "paper"),
+                displayMode: localStorage.getItem(DISPLAY_MODE_KEY) === "amber" ? "amber" : "dc1",
                 runtimeInfo: {
                     provider: "gemini",
                     providerLabel: "Google Gemini",
@@ -970,6 +1049,10 @@
                 weatherError: null,
                 sparkSeeds: [],
                 exposureInspectorOpen: false,
+                calendarOpen: false,
+                calendarViewYear: new Date().getFullYear(),
+                calendarViewMonth: new Date().getMonth(),
+                gratitudeSaveTimer: null,
                 browserThreads: {},
                 lightboxZoomed: false,
                 marginSaveTimers: {},
@@ -1405,37 +1488,133 @@
                3. RENDER MONOGRAPH FOLIO (OVERVIEW + SLICK DROPDOWNS)
                --------------------------------------------------------------------- */
             function applyDisplayModeUI() {
-                document.body.setAttribute("data-display", state.displayMode);
-                ["paper", "dc1", "amber"].forEach(m => {
-                    const btn = document.getElementById(`disp-${m}`);
-                    if (!btn) return;
-                    btn.className = state.displayMode === m
-                        ? "px-2.5 py-0.5 rounded-full font-medium bg-[var(--ink-primary)] text-[var(--bg-canvas)] cursor-pointer"
-                        : "px-2.5 py-0.5 rounded-full text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer";
-                });
+                const mode = state.displayMode === "amber" ? "amber" : "dc1";
+                state.displayMode = mode;
+                document.body.setAttribute("data-display", mode);
+                const isDark = mode === "amber";
+                const iconEl = document.getElementById("themeToggleIcon");
+                const lblEl = document.getElementById("themeToggleLabel");
+                if (iconEl) iconEl.textContent = isDark ? "☀" : "☾";
+                if (lblEl) lblEl.textContent = isDark ? "Light" : "Dark";
+            }
+
+            const CAL_MONTH_NAMES = [
+                "January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November", "December"
+            ];
+
+            function getSortedDatedEditions() {
+                return Object.keys(state.foliosByDate)
+                    .filter(dk => /^\d{4}-\d{2}-\d{2}$/.test(dk))
+                    .sort(); // ascending chronological
+            }
+
+            function formatEditionShort(dateKey) {
+                if (dateKey === "welcome") return "Sample";
+                const f = state.foliosByDate[dateKey];
+                if (f && f.shortTabLabel) return f.shortTabLabel;
+                const parts = dateKey.split("-").map(Number);
+                if (parts.length === 3 && CAL_MONTH_NAMES[parts[1] - 1]) {
+                    return `${CAL_MONTH_NAMES[parts[1] - 1].slice(0, 3)} ${parts[2]}`;
+                }
+                return dateKey;
+            }
+
+            function renderCalendarGrid() {
+                const heading = document.getElementById("calMonthHeading");
+                const grid = document.getElementById("calDaysGrid");
+                const countHint = document.getElementById("editionCountHint");
+                const sampleBtn = document.getElementById("sampleJumpBtn");
+                const latestBtn = document.getElementById("latestJumpBtn");
+                if (!heading || !grid) return;
+
+                const dated = getSortedDatedEditions();
+                const editionSet = new Set(dated);
+                const y = state.calendarViewYear;
+                const m = state.calendarViewMonth;
+
+                heading.textContent = `${CAL_MONTH_NAMES[m]} ${y}`;
+                if (countHint) countHint.textContent = `${dated.length} edition${dated.length === 1 ? "" : "s"}`;
+
+                const firstDayWeek = new Date(y, m, 1).getDay();
+                const daysInMonth = new Date(y, m + 1, 0).getDate();
+                const mm = String(m + 1).padStart(2, "0");
+
+                let cells = "";
+                for (let b = 0; b < firstDayWeek; b++) cells += `<div></div>`;
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dd = String(d).padStart(2, "0");
+                    const dk = `${y}-${mm}-${dd}`;
+                    const hasEd = editionSet.has(dk);
+                    const isSel = dk === state.currentDateKey;
+                    if (isSel) {
+                        cells += `<button type="button" onclick="window.app.selectCalendarDate('${dk}')" class="h-8 rounded-lg bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-semibold cursor-pointer flex items-center justify-center">${d}</button>`;
+                    } else if (hasEd) {
+                        cells += `<button type="button" onclick="window.app.selectCalendarDate('${dk}')" class="h-8 rounded-lg border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] font-semibold cursor-pointer flex items-center justify-center" title="Open ${dk}"><span class="underline decoration-1 underline-offset-2">${d}</span></button>`;
+                    } else {
+                        cells += `<div class="h-8 flex items-center justify-center text-[var(--ink-muted)] opacity-35 cursor-default">${d}</div>`;
+                    }
+                }
+                grid.innerHTML = cells;
+
+                if (sampleBtn) {
+                    const hasWelcome = Boolean(state.foliosByDate["welcome"]);
+                    sampleBtn.classList.toggle("hidden", !hasWelcome);
+                    sampleBtn.className = !hasWelcome ? "hidden" : (state.currentDateKey === "welcome"
+                        ? "px-2.5 py-0.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] font-medium cursor-pointer"
+                        : "px-2.5 py-0.5 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] text-[var(--ink-secondary)] cursor-pointer");
+                }
+                if (latestBtn) {
+                    const latestKey = dated.length > 0 ? dated[dated.length - 1] : null;
+                    latestBtn.style.visibility = (!latestKey || state.currentDateKey === latestKey) ? "hidden" : "visible";
+                }
             }
 
             function renderDateTabs() {
-                const container = document.getElementById("dateTabsContainer");
-                const ordered = [...Object.keys(state.foliosByDate)].sort((a, b) => {
-                    if (a === "welcome") return 1;
-                    if (b === "welcome") return -1;
-                    return b.localeCompare(a);
-                });
-                container.innerHTML = ordered.map(dk => {
-                    const f = state.foliosByDate[dk];
-                    const active = dk === state.currentDateKey;
-                    const lbl = f.shortTabLabel || (dk === "welcome" ? "Sample" : dk.slice(5));
-                    return `
-                        <button
-                            type="button"
-                            onclick="window.app.switchDate('${dk}')"
-                            class="px-2.5 py-1 rounded-full text-xs cursor-pointer shrink-0 ${active
-                            ? "font-semibold text-[var(--ink-primary)] underline underline-offset-4"
-                            : "text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"}"
-                        >${escapeHtml(lbl)}</button>
-                    `;
-                }).join("");
+                const dated = getSortedDatedEditions();
+                const current = state.currentDateKey;
+                const labelEl = document.getElementById("currentNavLabel");
+                const caretEl = document.getElementById("calCaret");
+                const popEl = document.getElementById("calendarPopover");
+                const prevBtn = document.getElementById("prevDayBtn");
+                const nextBtn = document.getElementById("nextDayBtn");
+
+                if (labelEl) labelEl.textContent = formatEditionShort(current);
+                if (caretEl) caretEl.textContent = state.calendarOpen ? "▴" : "▾";
+                if (popEl) popEl.classList.toggle("hidden", !state.calendarOpen);
+
+                const idx = dated.indexOf(current);
+                const hasPrev = current === "welcome" ? dated.length > 0 : idx > 0;
+                const hasNext = current !== "welcome" && idx >= 0 && idx < dated.length - 1;
+
+                if (prevBtn) {
+                    prevBtn.classList.toggle("hidden", !hasPrev);
+                    if (hasPrev) {
+                        const prevKey = current === "welcome" ? dated[dated.length - 1] : dated[idx - 1];
+                        const prevLbl = document.getElementById("prevDayLbl");
+                        if (prevLbl) prevLbl.textContent = formatEditionShort(prevKey);
+                    }
+                }
+                if (nextBtn) {
+                    nextBtn.classList.toggle("hidden", !hasNext);
+                    if (hasNext) {
+                        const nextKey = dated[idx + 1];
+                        const nextLbl = document.getElementById("nextDayLbl");
+                        if (nextLbl) nextLbl.textContent = formatEditionShort(nextKey);
+                    }
+                }
+                renderCalendarGrid();
+            }
+
+            function renderGratitudeBox(folio) {
+                const inputEl = document.getElementById("gratitudeInput");
+                const badgeEl = document.getElementById("gratitudeSavedBadge");
+                if (!inputEl) return;
+                const val = (folio?.userState?.gratitudeNote || "").trim();
+                if (document.activeElement !== inputEl) {
+                    inputEl.value = val;
+                }
+                if (badgeEl) badgeEl.textContent = val ? "Saved ✓" : "";
             }
 
             function renderWelcomeBanner(folio) {
@@ -1868,7 +2047,7 @@
                         day: "numeric",
                         year: "numeric"
                     });
-                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.2.3 · Sample Edition";
+                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.3.0 · Sample Edition";
                     document.getElementById("folioDateHeadline").textContent = liveDateStr;
                 } else {
                     document.getElementById("folioEditionLabel").textContent = folio.editionLabel || "Alvor";
@@ -1877,6 +2056,7 @@
                 renderQuietWeatherMasthead(folio);
                 renderMastheadSubhead(folio.mastheadSubhead);
                 renderAllSections(state.currentDateKey, folio.sections);
+                renderGratitudeBox(folio);
                 renderBeyondThePageSection();
                 updateStatusBadges();
             }
@@ -2460,16 +2640,121 @@
 
             window.app = {
                 setDisplayMode(m) {
-                    state.displayMode = m;
-                    localStorage.setItem(DISPLAY_MODE_KEY, m);
+                    state.displayMode = m === "amber" ? "amber" : "dc1";
+                    localStorage.setItem(DISPLAY_MODE_KEY, state.displayMode);
                     applyDisplayModeUI();
+                },
+
+                toggleDisplayMode() {
+                    this.setDisplayMode(state.displayMode === "amber" ? "dc1" : "amber");
+                },
+
+                toggleCalendar(e) {
+                    if (e) e.stopPropagation();
+                    state.calendarOpen = !state.calendarOpen;
+                    if (state.calendarOpen && /^\d{4}-\d{2}-\d{2}$/.test(state.currentDateKey)) {
+                        const [y, m] = state.currentDateKey.split("-").map(Number);
+                        state.calendarViewYear = y;
+                        state.calendarViewMonth = m - 1;
+                    }
+                    renderDateTabs();
+                },
+
+                closeCalendar() {
+                    if (state.calendarOpen) {
+                        state.calendarOpen = false;
+                        renderDateTabs();
+                    }
+                },
+
+                shiftCalendarMonth(delta) {
+                    state.calendarViewMonth += delta;
+                    if (state.calendarViewMonth < 0) {
+                        state.calendarViewMonth = 11;
+                        state.calendarViewYear--;
+                    } else if (state.calendarViewMonth > 11) {
+                        state.calendarViewMonth = 0;
+                        state.calendarViewYear++;
+                    }
+                    renderCalendarGrid();
+                },
+
+                stepEdition(delta) {
+                    const dated = getSortedDatedEditions();
+                    if (state.currentDateKey === "welcome") {
+                        if (delta < 0 && dated.length > 0) this.selectCalendarDate(dated[dated.length - 1]);
+                        return;
+                    }
+                    const idx = dated.indexOf(state.currentDateKey);
+                    const nextIdx = idx + delta;
+                    if (nextIdx >= 0 && nextIdx < dated.length) {
+                        this.selectCalendarDate(dated[nextIdx]);
+                    }
+                },
+
+                selectLatestEdition() {
+                    const dated = getSortedDatedEditions();
+                    if (dated.length > 0) this.selectCalendarDate(dated[dated.length - 1]);
+                },
+
+                selectCalendarDate(dk) {
+                    state.calendarOpen = false;
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(dk)) {
+                        const [y, m] = dk.split("-").map(Number);
+                        state.calendarViewYear = y;
+                        state.calendarViewMonth = m - 1;
+                    }
+                    this.switchDate(dk);
                 },
 
                 switchDate(dk) {
                     if (!state.foliosByDate[dk]) return;
+                    state.calendarOpen = false;
                     state.currentDateKey = dk;
                     renderFolio();
                     window.scrollTo({ top: 0, behavior: "instant" });
+                },
+
+                onGratitudeInput(val) {
+                    const dk = state.currentDateKey;
+                    const badgeEl = document.getElementById("gratitudeSavedBadge");
+                    if (badgeEl) badgeEl.textContent = "Saving...";
+                    clearTimeout(state.gratitudeSaveTimer);
+                    state.gratitudeSaveTimer = setTimeout(() => {
+                        this.persistGratitude(dk, val);
+                    }, 300);
+                },
+
+                submitGratitudeForm(e) {
+                    e.preventDefault();
+                    clearTimeout(state.gratitudeSaveTimer);
+                    const val = document.getElementById("gratitudeInput")?.value || "";
+                    this.persistGratitude(state.currentDateKey, val);
+                    document.getElementById("gratitudeInput")?.blur();
+                },
+
+                persistGratitude(dateKey, val) {
+                    const clean = (val || "").trim();
+                    const folio = state.foliosByDate[dateKey];
+                    if (folio) {
+                        if (!folio.userState) folio.userState = { marginNotes: {}, feedbackVotes: {}, editionNotes: [], gratitudeNote: "" };
+                        folio.userState.gratitudeNote = clean;
+                    }
+                    if (hasNative && window.AlvorNative.saveGratitudeNote) {
+                        window.AlvorNative.saveGratitudeNote(dateKey, clean);
+                    } else {
+                        try {
+                            localStorage.setItem(BROWSER_STATE_KEY, JSON.stringify({
+                                profile: state.profile,
+                                charter: state.charter,
+                                foliosByDate: state.foliosByDate,
+                                liveWeather: state.liveWeather,
+                                sparkSeeds: state.sparkSeeds
+                            }));
+                        } catch (_) { }
+                    }
+                    const badgeEl = document.getElementById("gratitudeSavedBadge");
+                    if (badgeEl) badgeEl.textContent = clean ? "Saved ✓" : "";
                 },
 
                 dismissWelcomeBanner() {
@@ -2813,6 +3098,10 @@
                 },
 
                 handleBackNavigation() {
+                    if (state.calendarOpen) {
+                        this.closeCalendar();
+                        return true;
+                    }
                     const modals = [
                         ["suggestModalBackdrop", () => this.closeSuggestModal()],
                         ["plateLightboxBackdrop", () => this.closePlateLightbox()],
@@ -3577,13 +3866,21 @@
                             return hay.includes(q);
                         });
 
-                        if (!q || btpMatches.length > 0 || secMatches.length > 0) {
+                        const gratitude = (f.userState?.gratitudeNote || "").trim();
+                        const gratitudeMatch = gratitude && (!q || gratitude.toLowerCase().includes(q) || "gratitude".includes(q));
+                        if (!q || gratitudeMatch || btpMatches.length > 0 || secMatches.length > 0) {
                             blocks.push(`
                                 <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-2.5">
                                     <div class="flex items-center justify-between pb-2 border-b border-[var(--rule-hairline)]">
                                         <span class="font-serif-ed text-[17px] text-[var(--ink-primary)]">${escapeHtml(f.displayDate)}</span>
                                         <button type="button" onclick="window.app.closeArchiveModal(); window.app.switchDate('${dk}');" class="px-3 py-1 rounded-full border border-[var(--rule-strong)] text-xs cursor-pointer">Open →</button>
                                     </div>
+                                    ${gratitudeMatch ? `
+                                        <div class="pl-3 border-l-2 border-[var(--rule-strong)] text-xs space-y-0.5">
+                                            <div class="font-mono-code text-[10px] uppercase text-[var(--ink-muted)]">Gratitude</div>
+                                            <div class="font-serif-ed italic text-[var(--ink-primary)]">“${escapeHtml(gratitude)}”</div>
+                                        </div>
+                                    ` : ""}
                                     ${btpMatches.map(b => `
                                         <div class="pl-3 border-l border-[var(--rule-strong)] text-xs">
                                             <div class="font-medium text-[var(--ink-primary)]">${escapeHtml(b.coreThesis)}</div>
@@ -3608,6 +3905,13 @@
                         : `<div class="text-xs text-[var(--ink-muted)] p-6 text-center">No matches found.</div>`;
                 }
             };
+
+            document.addEventListener("click", (e) => {
+                if (state.calendarOpen) {
+                    const nav = document.getElementById("dateNavContainer");
+                    if (nav && !nav.contains(e.target)) window.app.closeCalendar();
+                }
+            });
 
             document.addEventListener("keydown", (e) => {
                 if (e.key === "Escape") window.app.handleBackNavigation();

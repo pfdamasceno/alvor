@@ -103,7 +103,8 @@ data class MetricItem(
 data class FolioUserState(
     val marginNotes: Map<String, String> = emptyMap(),
     val feedbackVotes: Map<String, VoteRecord> = emptyMap(),
-    val editionNotes: List<EditionFeedbackItem> = emptyList()
+    val editionNotes: List<EditionFeedbackItem> = emptyList(),
+    val gratitudeNote: String = ""
 )
 
 @Serializable
@@ -187,7 +188,7 @@ data class SparkSeed(
 @Serializable
 data class PortableArchiveDump(
     val exportedAt: String,
-    val appVersion: String = "0.2.3",
+    val appVersion: String = "0.3.0",
     val userProfile: AlvorUserProfile,
     val editorialCharter: EditorialCharter,
     val marginNotes: List<BackupMarginNote> = emptyList(),
