@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -66,10 +68,14 @@ class MorningFolioWorker(
             return@withContext Result.success()
         }
         val repo = AlvorRepository(applicationContext)
+        val todayKey = LocalDate.now().toString()
+        if (repo.loadFolio(todayKey) != null) {
+            return@withContext Result.success()
+        }
         val generator = MorningGeneratorRepository(applicationContext, repo, settings)
         return@withContext try {
             generator.generateDailyFolio(
-                requestedDateKey = LocalDate.now().toString(),
+                requestedDateKey = todayKey,
                 forceRefresh = false,
                 onStatus = { _, _, _ -> }
             )
@@ -82,32 +88,72 @@ class MorningFolioWorker(
 
 object AlvorWorkScheduler {
     private const val WORK_EVENING = "alvor_evening_ledger_2100"
-    private const val WORK_MORNING = "alvor_morning_folio_0600"
+    private const val WORK_MORNING_LEGACY_0600 = "alvor_morning_folio_0600"
+    private const val WORK_MORNING_0400 = "alvor_morning_folio_0400"
+    private const val MORNING_HOUR = 4
+    private const val MORNING_MINUTE = 0
 
-    fun syncSchedules(context: Context, settings: SecureSettingsManager) {
+    fun syncSchedules(
+        context: Context,
+        settings: SecureSettingsManager,
+        replaceExisting: Boolean = false
+    ) {
         val wm = WorkManager.getInstance(context.applicationContext)
+        val policy = if (replaceExisting) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP
+
+        // Always retire the legacy 06:00 schedule when upgrading to v0.4.1+
+        wm.cancelUniqueWork(WORK_MORNING_LEGACY_0600)
 
         if (settings.eveningRollupEnabled) {
             val req = PeriodicWorkRequestBuilder<EveningLedgerWorker>(24, TimeUnit.HOURS)
                 .setInitialDelay(millisUntil(21, 0), TimeUnit.MILLISECONDS)
                 .build()
-            wm.enqueueUniquePeriodicWork(WORK_EVENING, ExistingPeriodicWorkPolicy.UPDATE, req)
+            wm.enqueueUniquePeriodicWork(WORK_EVENING, policy, req)
         } else {
             wm.cancelUniqueWork(WORK_EVENING)
         }
 
         if (settings.morningScheduleEnabled) {
+            // Use NetworkType.CONNECTED so metered Wi-Fi / hotspots on Daylight DC-1 do not silently skip 4 AM runs
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiredNetworkType(NetworkType.CONNECTED)
                 .build()
             val req = PeriodicWorkRequestBuilder<MorningFolioWorker>(24, TimeUnit.HOURS)
-                .setInitialDelay(millisUntil(6, 0), TimeUnit.MILLISECONDS)
+                .setInitialDelay(millisUntil(MORNING_HOUR, MORNING_MINUTE), TimeUnit.MILLISECONDS)
                 .setConstraints(constraints)
                 .build()
-            wm.enqueueUniquePeriodicWork(WORK_MORNING, ExistingPeriodicWorkPolicy.UPDATE, req)
+            wm.enqueueUniquePeriodicWork(WORK_MORNING_0400, policy, req)
         } else {
-            wm.cancelUniqueWork(WORK_MORNING)
+            wm.cancelUniqueWork(WORK_MORNING_0400)
         }
+    }
+
+    /**
+     * Catch-up safeguard: if Android Doze deferred the 04:00 AM periodic wakeup and the user opens
+     * Alvor after 04:00 AM with no edition generated for today yet, enqueue an immediate one-time run.
+     */
+    fun enqueueCatchUpIfMissedToday(
+        context: Context,
+        settings: SecureSettingsManager,
+        repo: AlvorRepository
+    ) {
+        if (!settings.morningScheduleEnabled || !settings.hasApiKey()) return
+        val now = ZonedDateTime.now()
+        if (now.hour < MORNING_HOUR) return
+        val todayKey = LocalDate.now().toString()
+        if (repo.loadFolio(todayKey) != null) return
+
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+        val catchUpReq = OneTimeWorkRequestBuilder<MorningFolioWorker>()
+            .setConstraints(constraints)
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+            "alvor_morning_catchup_$todayKey",
+            ExistingWorkPolicy.KEEP,
+            catchUpReq
+        )
     }
 
     private fun millisUntil(hour: Int, minute: Int): Long {

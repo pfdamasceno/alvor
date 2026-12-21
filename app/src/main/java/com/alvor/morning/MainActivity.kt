@@ -127,7 +127,8 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             repo.ensureWelcomeSeedInstalled()
-            AlvorWorkScheduler.syncSchedules(this@MainActivity, settings)
+            AlvorWorkScheduler.syncSchedules(this@MainActivity, settings, replaceExisting = false)
+            AlvorWorkScheduler.enqueueCatchUpIfMissedToday(this@MainActivity, settings, repo)
         }
 
         val httpCacheDir = File(filesDir, "http_cache").apply { mkdirs() }
@@ -349,6 +350,15 @@ class MainActivity : AppCompatActivity() {
         container.addView(customModelInput)
 
         var currentRadioModelMap = mutableMapOf<Int, String>()
+        var isPopulatingModels = false
+
+        modelGroup.setOnCheckedChangeListener { _, checkedId ->
+            // Whenever the user explicitly taps a preset radio button, clear any stale custom override
+            // so the selected preset is always honored on Save!
+            if (!isPopulatingModels && checkedId != View.NO_ID) {
+                customModelInput.setText("")
+            }
+        }
 
         fun selectedProviderCode(): String = when (providerGroup.checkedRadioButtonId) {
             claudeRadio.id -> SecureSettingsManager.PROVIDER_ANTHROPIC
@@ -381,41 +391,53 @@ class MainActivity : AppCompatActivity() {
             baseUrlContainer.visibility = if (prov == SecureSettingsManager.PROVIDER_OPENROUTER) View.VISIBLE else View.GONE
 
             modelHeader.text = "${provName.uppercase()} MODEL"
-            modelGroup.removeAllViews()
-            currentRadioModelMap = mutableMapOf()
-            val presets = SecureSettingsManager.presetsForProvider(prov)
-            val savedModel = settings.getModelForProvider(prov)
-            val presetIds = presets.map { it.id }.toSet()
+            isPopulatingModels = true
+            try {
+                modelGroup.clearCheck()
+                modelGroup.removeAllViews()
+                currentRadioModelMap = mutableMapOf()
+                val presets = SecureSettingsManager.presetsForProvider(prov)
+                val savedModel = settings.getModelForProvider(prov)
+                val presetIds = presets.map { it.id }.toSet()
 
-            var matchedId: Int? = null
-            presets.forEachIndexed { index, opt ->
-                val rb = RadioButton(this).apply {
-                    id = View.generateViewId()
-                    text = opt.label
-                    textSize = 13f
-                    setTextColor(Color.BLACK)
+                var matchedId: Int? = null
+                presets.forEach { opt ->
+                    val rb = RadioButton(this).apply {
+                        id = View.generateViewId()
+                        text = opt.label
+                        textSize = 13f
+                        setTextColor(Color.BLACK)
+                    }
+                    currentRadioModelMap[rb.id] = opt.id
+                    modelGroup.addView(rb)
+                    if (opt.id == savedModel) {
+                        matchedId = rb.id
+                    }
                 }
-                currentRadioModelMap[rb.id] = opt.id
-                modelGroup.addView(rb)
-                if (opt.id == savedModel || (matchedId == null && index == 0 && savedModel !in presetIds)) {
-                    matchedId = rb.id
+                if (matchedId != null) {
+                    modelGroup.check(matchedId!!)
+                    customModelInput.setText("")
+                } else {
+                    // Saved model is a custom ID — leave preset radios unchecked so UI never lies!
+                    customModelInput.setText(savedModel)
                 }
+            } finally {
+                isPopulatingModels = false
             }
-            matchedId?.let { modelGroup.check(it) }
-            customModelInput.setText(if (savedModel !in presetIds) savedModel else "")
         }
+
+        val initialProviderRadioId = when (settings.aiProvider) {
+            SecureSettingsManager.PROVIDER_ANTHROPIC -> claudeRadio.id
+            SecureSettingsManager.PROVIDER_OPENAI -> openaiRadio.id
+            SecureSettingsManager.PROVIDER_OPENROUTER -> openrouterRadio.id
+            else -> geminiRadio.id
+        }
+        providerGroup.check(initialProviderRadioId)
+        refreshProviderDependentFields(settings.aiProvider)
 
         providerGroup.setOnCheckedChangeListener { _, _ ->
             refreshProviderDependentFields(selectedProviderCode())
         }
-
-        when (settings.aiProvider) {
-            SecureSettingsManager.PROVIDER_ANTHROPIC -> providerGroup.check(claudeRadio.id)
-            SecureSettingsManager.PROVIDER_OPENAI -> providerGroup.check(openaiRadio.id)
-            SecureSettingsManager.PROVIDER_OPENROUTER -> providerGroup.check(openrouterRadio.id)
-            else -> providerGroup.check(geminiRadio.id)
-        }
-        refreshProviderDependentFields(settings.aiProvider)
 
         // 4. Explicit Internet Search Permission (Default OFF)
         container.addView(sectionHeader("PRIVACY & PERMISSIONS"))
@@ -512,7 +534,7 @@ class MainActivity : AppCompatActivity() {
         // 6. Daily Background Schedules
         container.addView(sectionHeader("AUTOMATED SCHEDULES"))
         val morningCheck = CheckBox(this).apply {
-            text = "06:00 Morning edition synthesis (Unmetered Wi-Fi)"
+            text = "04:00 Morning edition synthesis (Daily + catch-up)"
             isChecked = settings.morningScheduleEnabled
             textSize = 13f
             setTextColor(Color.BLACK)
@@ -560,7 +582,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(backupRow)
 
         val licenseFooter = TextView(this).apply {
-            text = "Alvor v0.4.0 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
+            text = "Alvor v0.4.1 (Beta) · Open-Source Software released under the MIT License. All notes, preferences, and encrypted credentials stay strictly on your device."
             textSize = 11.5f
             setTextColor(Color.DKGRAY)
             setPadding(0, dp(8), 0, dp(4))
@@ -568,7 +590,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(licenseFooter)
 
         dialogRef = AlertDialog.Builder(this)
-            .setTitle("Alvor v0.4.0 · Settings")
+            .setTitle("Alvor v0.4.1 · Settings")
             .setView(rootScroll)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Save") { _, _ ->
@@ -623,7 +645,7 @@ class MainActivity : AppCompatActivity() {
                         repo.compactJson.encodeToString(kotlinx.serialization.json.JsonPrimitive(repo.compactJson.encodeToString(weatherSnap)))
                     } else "null"
 
-                    AlvorWorkScheduler.syncSchedules(this@MainActivity, settings)
+                    AlvorWorkScheduler.syncSchedules(this@MainActivity, settings, replaceExisting = true)
                     withContext(Dispatchers.Main) {
                         webView.evaluateJavascript(
                             "if(window.app&&window.app.refreshNativeStatus){window.app.refreshNativeStatus();}if(window.onAlvorWeatherUpdated){window.onAlvorWeatherUpdated($weatherJsArg,null);}",
@@ -632,7 +654,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
-                Toast.makeText(this, "Settings saved (${settings.providerDisplayName(chosenProv)})", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Saved: ${settings.providerDisplayName(chosenProv)} · $chosenModel", Toast.LENGTH_SHORT).show()
             }
             .create()
 

@@ -2,6 +2,17 @@
 
 All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
 
+## [0.4.1] — 2026-12-21
+### Fixed
+- **LLM Model Selection Persistence in Settings (`MainActivity.kt`):**
+  - Fixed a bug where a previously entered custom model ID (such as `gemini-neon`) stayed populated in the custom model field and silently overrode whichever preset radio button was selected upon tapping Save—while also falsely checking radio index 0 (`gemini-3.8-flash`) when reopening Settings.
+  - Selecting any preset radio button now clears the custom model override field; reopening Settings with a custom model saved leaves preset radios unchecked so the active model is always accurately displayed; Save confirmation toast now shows the exact saved provider and model (`versionCode = 8`, `versionName = "0.4.1"`).
+- **Automated Morning Edition Schedule Moved to 4:00 AM + Catch-Up (`AlvorWorkers.kt`):**
+  - Moved the daily morning synthesis schedule from `06:00` to **`04:00` AM** (retiring the legacy `alvor_morning_folio_0600` work ID).
+  - Fixed `syncSchedules()` resetting the initial delay on every app launch (`ExistingPeriodicWorkPolicy.KEEP` on startup, `UPDATE` only when saving settings), relaxed the constraint from `UNMETERED` to `CONNECTED`, and added an automatic one-time catch-up run if the app is opened after 4:00 AM and today's edition hasn't been generated yet.
+
+---
+
 ## [0.4.0] — 2026-12-20
 ### Changed
 - **Minimalistic Single-Row Header (`≡` Menu):**

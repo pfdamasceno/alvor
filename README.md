@@ -8,7 +8,7 @@
 
 Designed for calm, distraction-free e-paper and reflective monochrome displays, Alvor composes one quiet edition each morning—pairing visual art, curated reading streams, passages from your personal bookshelf, and a 5-minute physical & mental practice—while adapting its content and layout over time based on your written feedback.
 
-[**↓ Download Latest APK (`alvor-v0.4.0.apk`)**](https://github.com/pfdamasceno/alvor/releases/download/v0.4.0/alvor-v0.4.0.apk) · [**All Releases**](https://github.com/pfdamasceno/alvor/releases) · [**▶ Watch Full Daylight DC-1 Walkthrough on YouTube**](https://youtu.be/21DaXXq5m_M)
+[**↓ Download Latest APK (`alvor-v0.4.1.apk`)**](https://github.com/pfdamasceno/alvor/releases/download/v0.4.1/alvor-v0.4.1.apk) · [**All Releases**](https://github.com/pfdamasceno/alvor/releases) · [**▶ Watch Full Daylight DC-1 Walkthrough on YouTube**](https://youtu.be/21DaXXq5m_M)
 
 ---
 
