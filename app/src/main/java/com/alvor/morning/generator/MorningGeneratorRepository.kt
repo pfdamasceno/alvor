@@ -470,7 +470,7 @@ class MorningGeneratorRepository(
 
                 === OUTPUT INSTRUCTIONS ===
                 1. Keep the tone serene, clear, unhurried, and intellectually substantive—pleasant to read first thing in the morning.
-                2. Every section MUST have a crisp 1–2 sentence `overview` giving the main takeaway upfront (or the exact verbatim passage for `bookshelf`), with depth placed inside `detailParagraphs`, `detailBullets`, and `metrics`.
+                2. Keep every section crisp and unhurried: `overview` MUST be a tight 1–2 sentence hook (under 40 words) so the reader can scan peacefully and tap to expand `detailParagraphs`, `detailBullets` (3 concise scannable bullets), and `metrics` only when curiosity sparks.
                 3. Include the `plate` section describing the exact resolved artwork ('${plate.title}' — '${plate.subtitle}').
                 4. Include 2 distinct `reading` sections (1 Core unseen paper/brief + 1 Spark/Exploration piece covering a fresh angle), 1 `bookshelf` section (unless bookshelfQuoteStyle == 'off'), and 1 concrete 5-minute `practice` section (varying the specific physical/breath sequence from day to day), ordered according to Preferred Section Order.
                 5. Verify zero overlap between `mastheadSubhead` and any quote, book, or author in `sections[]`.

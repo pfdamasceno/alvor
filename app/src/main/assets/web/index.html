@@ -208,41 +208,50 @@
                 </nav>
             </div>
 
-            <div class="flex items-center gap-1.5 text-[11px] text-[var(--ink-secondary)] flex-wrap">
+            <div class="flex items-center gap-1 text-[11px] text-[var(--ink-secondary)]">
                 <button type="button" id="themeToggleBtn" onclick="window.app.toggleDisplayMode()"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] cursor-pointer whitespace-nowrap mr-0.5"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] bg-[var(--bg-sheet)] text-[var(--ink-primary)] cursor-pointer whitespace-nowrap"
                     title="Toggle between Light (DC-1) and Dark (Amber)">
                     <span id="themeToggleIcon">☾</span>
-                    <span id="themeToggleLabel">Dark</span>
-                </button>
-
-                <button type="button" onclick="window.app.openOnboardingWizard()"
-                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
-                    title="Customize your morning art, reading, bookshelf &amp; practice">
-                    Tailor
-                </button>
-
-                <button type="button" onclick="window.app.openTasteDrawer()"
-                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer">
-                    ✦ Compose
+                    <span id="themeToggleLabel" class="hidden sm:inline">Dark</span>
                 </button>
 
                 <button type="button" onclick="window.app.openArchiveModal()"
-                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer">
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer whitespace-nowrap">
                     Archive <span id="ledgerTotalBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
                 </button>
 
-                <button type="button" id="topBarSuggestBtn" onclick="window.app.openSuggestModal()"
-                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
-                    title="Suggest a feature or export your backlog">
-                    💡 Suggest <span id="suggestCountBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                <button type="button" onclick="window.app.openTasteDrawer()"
+                    class="px-2.5 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer whitespace-nowrap">
+                    ✦ Compose
                 </button>
 
-                <button type="button" onclick="window.app.openSettings()"
-                    class="px-2 py-1 rounded-full hover:bg-[var(--bg-subtle)] cursor-pointer"
-                    title="Settings, API Key, Web Search Permission &amp; Backup">
-                    ⚙
-                </button>
+                <div class="relative" id="utilityMenuContainer">
+                    <button type="button" id="utilityMenuBtn" onclick="window.app.toggleUtilityMenu(event)"
+                        class="w-8 h-7 rounded-full border border-[var(--rule-hairline)] hover:border-[var(--rule-strong)] flex items-center justify-center text-sm text-[var(--ink-primary)] cursor-pointer"
+                        title="Menu: Tailor, Suggest, Settings" aria-label="More options">
+                        ≡
+                    </button>
+
+                    <div id="utilityMenuPopover" onclick="event.stopPropagation()"
+                        class="hidden absolute right-0 top-full mt-2 z-40 w-52 rounded-xl border-2 border-[var(--rule-strong)] bg-[var(--bg-canvas)] py-1.5 shadow-lg font-sans-ui text-xs">
+                        <button type="button" onclick="window.app.closeUtilityMenu(); window.app.openOnboardingWizard();"
+                            class="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] flex items-center justify-between cursor-pointer">
+                            <span>Tailor Morning</span>
+                            <span class="font-mono-code text-[10px] text-[var(--ink-muted)]">4 steps</span>
+                        </button>
+                        <button type="button" id="topBarSuggestBtn" onclick="window.app.closeUtilityMenu(); window.app.openSuggestModal();"
+                            class="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] flex items-center justify-between cursor-pointer">
+                            <span>💡 Suggest a Feature</span>
+                            <span id="suggestCountBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
+                        </button>
+                        <div class="my-1 border-t border-[var(--rule-hairline)]"></div>
+                        <button type="button" onclick="window.app.closeUtilityMenu(); window.app.openSettings();"
+                            class="w-full text-left px-3.5 py-2 hover:bg-[var(--bg-subtle)] text-[var(--ink-primary)] flex items-center justify-between cursor-pointer">
+                            <span>⚙ Settings &amp; Keys</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
@@ -279,11 +288,8 @@
 
         <!-- Calm, Understated Masthead -->
         <header class="pb-7 border-b border-[var(--rule-hairline)]">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--ink-muted)]"
-                    id="folioEditionLabel"></div>
-                <span id="persistenceStatusBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
-            </div>
+            <div class="font-mono-code text-[10.5px] uppercase tracking-[0.16em] text-[var(--ink-muted)]"
+                id="folioEditionLabel"></div>
 
             <!-- Quiet Location-Tailored Weather Line & Inline ZIP Prompt -->
             <div id="quietWeatherMount" class="mt-1.5 font-mono-code text-[11px] text-[var(--ink-muted)]"></div>
@@ -341,44 +347,6 @@
                         placeholder="Today I am grateful for..."
                         class="flex-1 px-3.5 py-2.5 rounded-xl border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] font-serif-ed text-[15.5px] text-[var(--ink-primary)] focus:outline-none" />
                 </form>
-            </div>
-        </section>
-
-        <!-- =====================================================================
-           WHOLE-NEWSLETTER FEEDBACK ("NOTE TO THE EDITOR")
-           ===================================================================== -->
-        <section class="mt-6 pt-8 border-t border-[var(--rule-hairline)]" id="editorialFeedbackSection">
-            <div class="rounded-2xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 sm:p-5 space-y-3">
-                <div class="flex items-baseline justify-between gap-2">
-                    <div>
-                        <div class="font-mono-code text-[10px] uppercase tracking-[0.15em] text-[var(--ink-muted)]">
-                            Living Editorial Charter
-                        </div>
-                        <h3 class="font-serif-ed text-[18px] font-medium text-[var(--ink-primary)] mt-0.5">
-                            Note to the Editor — Shape Future Editions
-                        </h3>
-                    </div>
-                    <button type="button" onclick="window.app.openTasteDrawer()"
-                        class="font-mono-code text-[10.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] underline cursor-pointer">
-                        View charter
-                    </button>
-                </div>
-
-                <p class="font-sans-ui text-xs text-[var(--ink-muted)] leading-relaxed">
-                    Suggest any change to structure, tone, or content (e.g., <em>“The header underneath today’s date is useless, I’d prefer a quote”</em> or <em>“Put my 5-minute exercise first”</em>). Alvor updates your charter for tomorrow’s edition.
-                </p>
-
-                <form onsubmit="window.app.submitWholeNewsletterFeedback(event)" class="flex flex-col sm:flex-row gap-2 font-sans-ui">
-                    <input type="text" id="editionFeedbackInput"
-                        placeholder="Write a note for tomorrow's edition..."
-                        class="flex-1 px-3.5 py-2 rounded-full border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none" />
-                    <button type="submit" id="editionFeedbackBtn"
-                        class="px-4 py-2 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer shrink-0 disabled:opacity-40">
-                        Update Charter
-                    </button>
-                </form>
-
-                <div id="editionFeedbackAck" class="hidden font-mono-code text-[11px] text-[var(--ink-secondary)] pt-1"></div>
             </div>
         </section>
 
@@ -566,6 +534,7 @@
                 <div>
                     <div class="font-mono-code text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">Morning Studio</div>
                     <h3 class="font-serif-ed text-xl font-medium text-[var(--ink-primary)]">Compose &amp; Editorial Charter</h3>
+                    <div id="studioModelStatusLabel" class="font-mono-code text-[10px] text-[var(--ink-muted)] mt-0.5"></div>
                 </div>
                 <button type="button" onclick="window.app.closeTasteDrawer()"
                     class="px-3 py-1 rounded-full border border-[var(--rule-hairline)] text-xs cursor-pointer">
@@ -676,15 +645,28 @@
                     <div id="exposureInspectorBody" class="hidden pt-1 space-y-1.5 max-h-44 overflow-y-auto text-[11px] font-mono-code text-[var(--ink-secondary)]"></div>
                 </div>
 
-                <!-- Living Editorial Charter Inspector -->
-                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3">
+                <!-- Note to the Editor & Living Editorial Charter Inspector -->
+                <div class="rounded-xl border border-[var(--rule-hairline)] bg-[var(--bg-sheet)] p-4 space-y-3" id="editorialFeedbackSection">
                     <div class="flex items-center justify-between">
                         <span class="font-mono-code text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
-                            Active Editorial Charter
+                            Note to the Editor · Charter
                         </span>
                         <span id="charterSubheadModeBadge" class="font-mono-code text-[10px] text-[var(--ink-muted)]"></span>
                     </div>
-                    <div id="charterRulesList" class="space-y-1.5 text-xs text-[var(--ink-secondary)]"></div>
+                    <p class="text-[11.5px] text-[var(--ink-muted)] leading-relaxed">
+                        Shape future editions in plain language (e.g., <em>“Use a quote under the date”</em> or <em>“Put my 5-minute practice first”</em>).
+                    </p>
+                    <form onsubmit="window.app.submitWholeNewsletterFeedback(event)" class="flex flex-col sm:flex-row gap-2 font-sans-ui">
+                        <input type="text" id="editionFeedbackInput"
+                            placeholder="Write a note for tomorrow's edition..."
+                            class="flex-1 px-3 py-1.5 rounded-full border border-[var(--rule-hairline)] focus:border-[var(--rule-strong)] bg-[var(--bg-canvas)] text-xs text-[var(--ink-primary)] focus:outline-none" />
+                        <button type="submit" id="editionFeedbackBtn"
+                            class="px-3.5 py-1.5 rounded-full bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-xs font-medium cursor-pointer shrink-0 disabled:opacity-40">
+                            Update
+                        </button>
+                    </form>
+                    <div id="editionFeedbackAck" class="hidden font-mono-code text-[11px] text-[var(--ink-secondary)]"></div>
+                    <div id="charterRulesList" class="space-y-1.5 text-xs text-[var(--ink-secondary)] pt-1"></div>
                 </div>
 
                 <!-- Recorded 👍/👎 Rationales ("Why" Training Log) -->
@@ -1050,6 +1032,7 @@
                 sparkSeeds: [],
                 exposureInspectorOpen: false,
                 calendarOpen: false,
+                utilityMenuOpen: false,
                 calendarViewYear: new Date().getFullYear(),
                 calendarViewMonth: new Date().getMonth(),
                 gratitudeSaveTimer: null,
@@ -2020,12 +2003,12 @@
                 const sugBadge = document.getElementById("suggestCountBadge");
                 if (sugBadge) sugBadge.textContent = openCount > 0 ? `(${openCount})` : "";
 
-                const statusEl = document.getElementById("persistenceStatusBadge");
+                const statusEl = document.getElementById("studioModelStatusLabel");
                 if (statusEl && hasNative) {
                     const provShort = state.runtimeInfo.providerLabel || "AI";
                     statusEl.textContent = state.runtimeInfo.hasApiKey
                         ? `${state.runtimeInfo.model} · Search ${state.runtimeInfo.allowWebSearch ? "On" : "Off"}`
-                        : `Offline · Add ${provShort} key in ⚙`;
+                        : `Offline · Add ${provShort} key in ⚙ Settings`;
                 }
                 const drawerLbl = document.getElementById("drawerModelStatusLabel");
                 if (drawerLbl && hasNative) {
@@ -2047,7 +2030,7 @@
                         day: "numeric",
                         year: "numeric"
                     });
-                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.3.0 · Sample Edition";
+                    document.getElementById("folioEditionLabel").textContent = "Alvor v0.4.0 · Sample Edition";
                     document.getElementById("folioDateHeadline").textContent = liveDateStr;
                 } else {
                     document.getElementById("folioEditionLabel").textContent = folio.editionLabel || "Alvor";
@@ -2651,6 +2634,7 @@
 
                 toggleCalendar(e) {
                     if (e) e.stopPropagation();
+                    this.closeUtilityMenu();
                     state.calendarOpen = !state.calendarOpen;
                     if (state.calendarOpen && /^\d{4}-\d{2}-\d{2}$/.test(state.currentDateKey)) {
                         const [y, m] = state.currentDateKey.split("-").map(Number);
@@ -2658,6 +2642,21 @@
                         state.calendarViewMonth = m - 1;
                     }
                     renderDateTabs();
+                },
+
+                toggleUtilityMenu(e) {
+                    if (e) e.stopPropagation();
+                    if (state.calendarOpen) this.closeCalendar();
+                    state.utilityMenuOpen = !state.utilityMenuOpen;
+                    const pop = document.getElementById("utilityMenuPopover");
+                    if (pop) pop.classList.toggle("hidden", !state.utilityMenuOpen);
+                },
+
+                closeUtilityMenu() {
+                    if (state.utilityMenuOpen) {
+                        state.utilityMenuOpen = false;
+                        document.getElementById("utilityMenuPopover")?.classList.add("hidden");
+                    }
                 },
 
                 closeCalendar() {
@@ -3098,6 +3097,10 @@
                 },
 
                 handleBackNavigation() {
+                    if (state.utilityMenuOpen) {
+                        this.closeUtilityMenu();
+                        return true;
+                    }
                     if (state.calendarOpen) {
                         this.closeCalendar();
                         return true;
@@ -3911,10 +3914,51 @@
                     const nav = document.getElementById("dateNavContainer");
                     if (nav && !nav.contains(e.target)) window.app.closeCalendar();
                 }
+                if (state.utilityMenuOpen) {
+                    const menu = document.getElementById("utilityMenuContainer");
+                    if (menu && !menu.contains(e.target)) window.app.closeUtilityMenu();
+                }
             });
 
+            // Subtle horizontal-swipe day navigation (flips Prev/Next like a notebook on DC-1)
+            let swipeStartX = null;
+            let swipeStartY = null;
+            document.addEventListener("touchstart", (e) => {
+                if (e.touches.length !== 1) return;
+                const tgt = e.target;
+                if (tgt?.closest?.("input, textarea, select, #discussDrawerBackdrop, #tasteDrawerBackdrop, #onboardingModalBackdrop, #archiveModalBackdrop, #plateLightboxBackdrop, #suggestModalBackdrop, #calendarPopover, #utilityMenuPopover")) {
+                    swipeStartX = null;
+                    swipeStartY = null;
+                    return;
+                }
+                swipeStartX = e.touches[0].clientX;
+                swipeStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            document.addEventListener("touchend", (e) => {
+                if (swipeStartX === null || swipeStartY === null || e.changedTouches.length !== 1) return;
+                const dx = e.changedTouches[0].clientX - swipeStartX;
+                const dy = e.changedTouches[0].clientY - swipeStartY;
+                swipeStartX = null;
+                swipeStartY = null;
+                if (Math.abs(dx) >= 85 && Math.abs(dx) > Math.abs(dy) * 2.2) {
+                    if (dx > 0) window.app.stepEdition(-1); // swipe right -> older edition
+                    else window.app.stepEdition(1);         // swipe left -> newer edition
+                }
+            }, { passive: true });
+
             document.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") window.app.handleBackNavigation();
+                if (e.key === "Escape") {
+                    window.app.handleBackNavigation();
+                    return;
+                }
+                const tag = e.target?.tagName;
+                if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+                if (e.key === "ArrowLeft" && !document.querySelector("#discussDrawerBackdrop.flex, #tasteDrawerBackdrop.flex, #archiveModalBackdrop.flex, #onboardingModalBackdrop.flex, #suggestModalBackdrop.flex, #plateLightboxBackdrop.flex")) {
+                    window.app.stepEdition(-1);
+                } else if (e.key === "ArrowRight" && !document.querySelector("#discussDrawerBackdrop.flex, #tasteDrawerBackdrop.flex, #archiveModalBackdrop.flex, #onboardingModalBackdrop.flex, #suggestModalBackdrop.flex, #plateLightboxBackdrop.flex")) {
+                    window.app.stepEdition(1);
+                }
             });
 
             Adapter.init().then(() => renderFolio());

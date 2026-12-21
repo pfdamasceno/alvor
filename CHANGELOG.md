@@ -2,6 +2,25 @@
 
 All notable changes to **Alvor** (`com.alvor.morning`) are documented in this file.
 
+## [0.4.0] — 2026-12-20
+### Changed
+- **Minimalistic Single-Row Header (`≡` Menu):**
+  - Collapsed `Tailor`, `💡 Suggest`, and `⚙ Settings & Keys` into a crisp monochrome **`≡`** menu, leaving only `Alvor · ← Prev [Date ▾] Next →` on the left and `☾/☀ · Archive · ✦ Compose · ≡` on the right (`versionCode = 7`, `versionName = "0.4.0"`).
+- **Quieter Masthead & Better Morning Page Pacing:**
+  - Removed technical model/search status text from the main morning masthead (now tucked quietly inside **`✦ Compose`** and **`✦ Discuss`**) so the page opens strictly with **Edition · Weather · Date · Quote · Art**.
+  - Moved **Note to the Editor** (`Living Editorial Charter`) out of the bottom of the main scroll and into **`✦ Compose`**, so every morning edition finishes serenely on **Reflection of the Day (Gratitude)** and **Beyond the Page**.
+  - Tightened morning reading synthesis instructions toward crisp 1–2 sentence hooks (<40 words) with scannable 3-bullet expanded details.
+
+### Added
+- **Subtle Swipe & Arrow-Key Day Navigation:**
+  - Added gentle horizontal touch-swipe navigation (ignoring inputs, drawers, and the loupe) and `←`/`→` keyboard shortcuts to flip between `← Prev` and `Next →` editions like a notebook on the Daylight DC-1.
+
+### Fixed
+- **GitHub Actions Release Workflow (`.github/workflows/release.yml`):**
+  - Removed an invalid step-level `if: ${{ secrets... }}` expression that caused GitHub Actions to reject the YAML file with "no jobs were run" emails on every push.
+
+---
+
 ## [0.3.0] — 2026-12-20
 ### Added
 - **Calendar Dropdown & Conditional Prev / Next Edition Navigation:**

@@ -188,7 +188,7 @@ data class SparkSeed(
 @Serializable
 data class PortableArchiveDump(
     val exportedAt: String,
-    val appVersion: String = "0.3.0",
+    val appVersion: String = "0.4.0",
     val userProfile: AlvorUserProfile,
     val editorialCharter: EditorialCharter,
     val marginNotes: List<BackupMarginNote> = emptyList(),
